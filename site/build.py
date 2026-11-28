@@ -98,7 +98,7 @@ src=src.replace('return a.filter(n=>{if(/android\\.gm/i.test(n.pkg||"")){try{AND
 src=src.replace('const GMAIL_NOTIF=false;','const GMAIL_NOTIF=true;',1)
 # Busca imediata no Gmail (Apps Script) ao abrir o app e a aba Aprovar
 src=src.replace('window.atualizaAprovar=function(){','''const GS_URL="https://script.google.com/macros/s/AKfycbwtGNCrC2WN4B2wEWQyyxsw8n2b2UidlgdYbjlH0xGh7LcDqJL0txD40FOC70dGpeDF/exec";
-let gsUlt=0;function pedirBuscaGmail(){if(OFFLINE||!PREFS.gmail||Date.now()-gsUlt<20000)return;gsUlt=Date.now();try{fetch(GS_URL,{mode:"no-cors"}).catch(()=>{})}catch(e){}}
+let gsUlt=0;function pedirBuscaGmail(){/* desativado: o banco (Pluggy) é a fonte dos lançamentos */}
 window.atualizaAprovar=function(){
   if(!$("vA").hidden)pedirBuscaGmail();''',1)
 src=src.replace('    const col=colSupabase(SB,uid);','    const col=colSupabase(SB,uid);pedirBuscaGmail();',1)

@@ -1,7 +1,7 @@
 // Sincroniza as transações do PicPay (via Pluggy / Open Finance) com o app Controle de gastos.
 // - casa cada transação do banco com um lançamento já existente (mesmo valor, ±1 dia) e não duplica;
 // - compra no cartão sem lançamento -> cria o lançamento direto;
-// - Pix/TED/outros sem lançamento -> vão para a aba Aprovar (docs "pend_bk_*").
+// - Pix/TED/outros sem lançamento -> também viram lançamento direto (sem aba de confirmação).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
@@ -32,13 +32,13 @@ function limpaEstab(desc: string) {
   return s || "Compra no cartão";
 }
 
-async function sincroniza(cfg: any, dias: number) {
+async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
   const key = (await pluggy("/auth", undefined, { clientId: cfg.client_id, clientSecret: cfg.client_secret })).apiKey;
-  const desde = fmtD.format(new Date(Date.now() - dias * 86400000));
+  const desde = desdeFixo && /^\d{4}-\d\d-\d\d$/.test(desdeFixo) ? desdeFixo : fmtD.format(new Date(Date.now() - dias * 86400000));
   // 1) baixa as transações do banco
   const txs: any[] = [];
   let q = `?accountId=${cfg.account_id}`;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 80; i++) {
     const d = await pluggy("/v2/transactions" + q, key);
     const rs = d.results || [];
     txs.push(...rs);
@@ -59,11 +59,15 @@ async function sincroniza(cfg: any, dias: number) {
   const usados = new Set<string>();
   (lanc || []).forEach((l: any) => { if (l.extra?.banco_id) usados.add("L" + l.id); });
   const cat = new Map<string, string>(); // última categoria por estabelecimento
-  (lanc || []).slice().sort((a: any, b: any) => a.data.localeCompare(b.data)).forEach((l: any) => {
+  const { data: hist } = await admin.from("backup_reset_lancamentos").select("tipo,descricao,categoria,data").eq("user_id", cfg.user_id);
+  [...(hist || []), ...(lanc || [])].slice().sort((a: any, b: any) => a.data.localeCompare(b.data)).forEach((l: any) => {
     if (l.tipo === "out" && l.categoria && l.categoria !== "Outros") cat.set(semAc(l.descricao), l.categoria);
   });
 
-  const res = { baixadas: lista.length, novas: novas.length, casadas: 0, criadas_cartao: 0, para_aprovar: 0, casadas_pendencia: 0, criadas: [] as string[], aprovar: [] as string[] };
+  const cpfs: Record<string, number> = {};
+  txs.forEach((x: any) => { if (x.amount < 0 && x.paymentData?.paymentMethod === "PIX") { const c = (x.paymentData?.payer?.documentNumber?.value || "").replace(/\D/g, ""); if (c) cpfs[c] = (cpfs[c] || 0) + 1; } });
+  const meuCpf = Object.entries(cpfs).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+  const res = { baixadas: lista.length, novas: novas.length, casadas: 0, criadas_cartao: 0, outros_diretos: 0, casadas_pendencia: 0, criadas: [] as string[], outros: [] as string[] };
 
   for (const t of novas) {
     const dt = new Date(t.date);
@@ -113,17 +117,27 @@ async function sincroniza(cfg: any, dias: number) {
       await admin.from("banco_tx").insert({ user_id: cfg.user_id, id: t.id, raw: t, lanc_id: lid });
       res.criadas_cartao++; res.criadas.push(`${data} ${hora} ${desc} ${valor}`); continue;
     }
-    // Pix, TED, cobranças... -> Aprovar
+    // Pix, TED, cobranças... -> lançamento direto
     const pd = t.paymentData || {};
-    const nome = tipo === "out" ? pd.receiver?.name : pd.payer?.name;
-    const desc = nome || (tipo === "out" ? (t.description || "Pix enviado") : (t.description || "Pix recebido"));
-    const pag = pd.paymentMethod === "PIX" || /pix/i.test(t.description || "") ? "Pix" : /ted/i.test(t.description || "") ? "Transferência" : "Pix";
-    const pid = "pend_bk_" + idSan;
-    const dados = { tipo, desc: String(desc).slice(0, 60), valor, data, hora, cat: tipo === "in" ? "Receita" : "Outros", pag, fonte: "banco", raw: `Banco (PicPay): ${t.description}`, pendente: true };
-    const { error } = await admin.from("docs").upsert({ user_id: cfg.user_id, id: pid, data: dados, updated_at: new Date().toISOString() });
+    const outro = tipo === "out" ? pd.receiver : pd.payer;
+    const docOutro = (outro?.documentNumber?.value || "").replace(/\D/g, "");
+    let nome = String(outro?.name || "").trim();
+    if (/MERCADO PAGO/i.test(nome)) nome = "PIX Marketplace";
+    const proprio = (meuCpf && docOutro === meuCpf) || /CANOSSA ANGONESE/i.test(nome) || /PICPAY INSTITUICAO/i.test(nome) || /TED Picpay/i.test(t.description || "");
+    const desc = (nome || t.description || (tipo === "out" ? "Pix enviado" : "Pix recebido")).slice(0, 60);
+    const pag = pd.paymentMethod === "TED" || /ted/i.test(t.description || "") ? "Transferência" : "Pix";
+    const tp = proprio ? "tr" : tipo;
+    const num = Number((dt.getTime() + (parseInt(idSan.slice(0, 6), 16) % 900 + 100) / 1000).toFixed(3));
+    const lid = "i_" + String(num).replace(".", "_");
+    const row = {
+      user_id: cfg.user_id, id: lid, tipo: tp, descricao: desc, valor, data, hora,
+      categoria: tp === "in" ? "Receita" : tp === "tr" ? "Transferência" : (cat.get(semAc(desc)) || "Outros"), pagamento: pag,
+      extra: { id: num, banco_id: t.id, fontes: ["banco"] }, atualizado_em: new Date().toISOString(),
+    };
+    const { error } = await admin.from("lancamentos").upsert(row);
     if (error) throw error;
-    await admin.from("banco_tx").insert({ user_id: cfg.user_id, id: t.id, raw: t, lanc_id: pid });
-    res.para_aprovar++; res.aprovar.push(`${data} ${hora} ${tipo} ${desc} ${valor}`);
+    await admin.from("banco_tx").insert({ user_id: cfg.user_id, id: t.id, raw: t, lanc_id: lid });
+    res.outros_diretos++; res.outros.push(`${data} ${hora} ${tp} ${desc} ${valor}`);
   }
 
   // lançamentos do app sem correspondência no banco (possíveis duplicados / ajustes)
@@ -147,7 +161,16 @@ Deno.serve(async (req) => {
     }
     if (!alvo.length) return new Response(JSON.stringify({ erro: "não autorizado" }), { status: 401, headers: { "content-type": "application/json" } });
     const out = [];
-    for (const c of alvo) out.push(await sincroniza(c, dias));
+    for (const c of alvo) {
+      try {
+        const r = await sincroniza(c, dias, body.desde);
+        await admin.from("docs").upsert({ user_id: c.user_id, id: "banco_status", data: { ok: true, em: new Date().toISOString(), novas: r.novas }, updated_at: new Date().toISOString() });
+        out.push(r);
+      } catch (e) {
+        await admin.from("docs").upsert({ user_id: c.user_id, id: "banco_status", data: { ok: false, em: new Date().toISOString(), erro: String((e as Error).message || e).slice(0, 200) }, updated_at: new Date().toISOString() });
+        throw e;
+      }
+    }
     return new Response(JSON.stringify(out.length === 1 ? out[0] : out), { headers: { "content-type": "application/json" } });
   } catch (e) {
     return new Response(JSON.stringify({ erro: String((e as Error).message || e) }), { status: 500, headers: { "content-type": "application/json" } });

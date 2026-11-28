@@ -716,6 +716,8 @@ window.voltouOnline=()=>{const b=document.getElementById("online");if(b)b.hidden
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let COL=null;
 const docId=id=>"i_"+String(id).replace(/[^0-9A-Za-z]/g,"_");
+let BANCO=null;
+function bancoTxt(){if(!BANCO||!BANCO.em)return"";const m=Math.round((Date.now()-Date.parse(BANCO.em))/60000);if(BANCO.ok===false)return" · ⚠ Banco com erro";if(m>360)return" · ⚠ Banco parado há "+Math.round(m/60)+" h";return" · Banco: ok"}
 function syncMsg(t){const e=document.getElementById("sync");if(e)e.textContent=t}
 async function grava(it){if(OFFLINE){const f=lerFila();f.add.push(it);salvaFila(f);return}if(!COL){save();return}try{await COL.doc(docId(it.id)).set(it)}catch(e){syncMsg("Não foi possível sincronizar agora.")}}
 async function apaga(id){if(OFFLINE){const f=lerFila(),k=f.add.findIndex(x=>x.id===id);if(k>=0)f.add.splice(k,1);else f.del.push(id);salvaFila(f);return}if(!COL){save();return}try{await COL.doc(docId(id)).delete()}catch(e){syncMsg("Não foi possível sincronizar agora.")}}
@@ -779,7 +781,7 @@ function aba(x){
   window.scrollTo(0,0);
 }
 $("home").onclick=()=>aba("M");
-$("tabL").onclick=()=>aba("L");$("tabP").onclick=()=>aba("P");$("tabR").onclick=()=>aba("R");$("tabA").onclick=()=>aba("A");$("tabE").onclick=()=>aba("E");$("tabC").onclick=()=>aba("C");$("tabB").onclick=()=>aba("B");$("tabX").onclick=()=>aba("X");$("tabF").onclick=()=>aba("F");$("lupa").onclick=()=>aba("B");$("gear").onclick=()=>aba("C");
+$("tabL").onclick=()=>aba("L");$("tabP").onclick=()=>aba("P");$("tabR").onclick=()=>aba("R");$("tabA").onclick=()=>aba("A");$("tabA").hidden=true;$("tabE").onclick=()=>aba("E");$("tabC").onclick=()=>aba("C");$("tabB").onclick=()=>aba("B");$("tabX").onclick=()=>aba("X");$("tabF").onclick=()=>aba("F");$("lupa").onclick=()=>aba("B");$("gear").onclick=()=>aba("C");
 
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -860,7 +862,7 @@ let PREFS={...PREFS_PADRAO};
 const OLHO='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const OLHO_X='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 function iconeOlho(){const b=document.getElementById("olho");if(!b)return;b.innerHTML=PREFS.privado?OLHO_X:OLHO;b.setAttribute("aria-pressed",!!PREFS.privado);b.setAttribute("aria-label",PREFS.privado?"Mostrar valores":"Esconder valores");b.dataset.tip=PREFS.privado?"Mostrar valores":"Esconder valores"}
-function telasMenu(){const t=PREFS.telas||{};["R","P","A","E","B","X","F","I"].forEach(k=>{const b=document.getElementById("tab"+k);if(b)b.hidden=t[k]===false})}
+function telasMenu(){const t=PREFS.telas||{};["R","P","A","E","B","X","F","I"].forEach(k=>{const b=document.getElementById("tab"+k);if(b)b.hidden=k==="A"||t[k]===false})}
 function aplicaTema(){iconeOlho();document.documentElement.classList.toggle("privado",!!PREFS.privado);document.documentElement.style.fontSize=PREFS.fonte==="grande"?"18px":PREFS.fonte==="pequena"?"14.5px":"";const t=PREFS.tema==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"claro":"escuro"):PREFS.tema;document.documentElement.classList.toggle("claro",t==="claro")}
 try{const p=JSON.parse(localStorage.getItem(KEY+"-prefs")||"null");if(p)PREFS={...PREFS_PADRAO,...p}}catch(e){}
 aplicaTema();desdePadrao();telasMenu();
@@ -1109,6 +1111,7 @@ function parsePixEmail(m){
 }
 async function buscarGmail(manual){
   const msg=t=>{const e=$("gMsg");if(e)e.textContent=t};
+  return; // desativado: o banco (Pluggy) é a fonte dos lançamentos
   if(gBuscando||!PREFS.gmail||!PREFS.fGmail)return;if(!(window.claude&&claude.use))return;if(!COL){if(manual)msg(OFFLINE?"Sem internet: a busca no Gmail volta quando você estiver online.":"Entre na sua conta para buscar no Gmail.");return}
   gBuscando=true;msg("Buscando Pix no Gmail…");
   try{
@@ -1129,7 +1132,8 @@ async function buscarGmail(manual){
 let subindo=false;
 async function subirNotifs(){
   if(!TEM_NOTIF||!COL||subindo)return;subindo=true;
-  try{for(const n of lerNotifs()){const it=parseNotif(n);await COL.doc("pend_"+String(n.id).replace(/[^0-9A-Za-z_]/g,"_")).set({...it,pendente:true});AND.removerNotif(n.id)}}catch(e){}
+  // Os lançamentos agora vêm direto do banco (Pluggy): as notificações só são descartadas, sem criar pendências.
+  try{for(const n of lerNotifs())AND.removerNotif(n.id)}catch(e){}
   subindo=false;
 }
 function pendencias(){
@@ -1267,7 +1271,7 @@ function telaConfig(){try{diagTela()}catch(e){}
   const fill=(id,arr,v)=>{$(id).innerHTML="";arr.forEach(x=>{const o=document.createElement("option");o.value=o.textContent=x;$(id).appendChild(o)});$(id).value=v};
   fill("cfgPag",PAGS,PREFS.pagPadrao);fill("cfgPagR",PAGS_IN,PREFS.pagPadraoR);
   $("cTema").value=PREFS.tema;$("cOcAbrir").checked=PREFS.ocultaAbrir;$("cFPic").checked=PREFS.fPicpay;$("cFCart").checked=PREFS.fCarteira;$("cFGm").checked=PREFS.fGmail;
-  const tl=PREFS.telas||{};["R","P","A","E","B","X","F","I"].forEach(k=>$("cT"+k).checked=tl[k]!==false);
+  try{$("cTA").closest(".cfg").hidden=true}catch(e){}const tl=PREFS.telas||{};["R","P","A","E","B","X","F","I"].forEach(k=>$("cT"+k).checked=tl[k]!==false);
   const tv=travaCfg();$("cTrava").value=tv.modo||"";$("cPinBox").hidden=true;$("cTrocaRow").hidden=!tv.pin||!tv.modo;
   const temBio=!!(window.Android&&typeof Android.temBiometria==="function"&&Android.temBiometria());$("cTrava").querySelector('[value="bio"]').hidden=!temBio;
   const temLemb=!!(window.Android&&typeof Android.lembrete==="function");$("cLembBox").hidden=!temLemb;$("cLemb").checked=PREFS.lembrete;$("cLembH").value=PREFS.lembreteHora;$("cFonte").value=PREFS.fonte;$("cOrdem").value=PREFS.ordem;$("cSem").value=PREFS.iniSemana;$("cImp").value=PREFS.importa;$("cPriv").checked=PREFS.privado;$("cOnde").checked=PREFS.onde;$("cAcum").checked=PREFS.acumula;$("cGmail").checked=PREFS.gmail;$("cInicio").value=PREFS.inicio;$("cSemana").checked=PREFS.semana;$("cAuto").checked=PREFS.auto;$("cConf").checked=PREFS.confirma;$("cPorDia").checked=PREFS.porDia!==false;$("cAutoApr").checked=!!PREFS.autoAprova;$("cNome").value=PREFS.meuNome||"";
@@ -1785,11 +1789,11 @@ if(OFFLINE){msgFila();$("online").onclick=()=>AND.irOnline()}
     }
     col.onSnapshot(q=>{
       const its=[];let bud=0,lis=null;
-      const pd=[];q.docs.forEach(d=>{const v=d.data();if(d.id==="config"){bud=Number(v.budget)||0;lis=v.listas||null}else if(d.id.startsWith("pend_")){pd.push({...v,_doc:d.id})}else if(v&&v.data)its.push({...v})});PEND=pd;
+      const pd=[];q.docs.forEach(d=>{const v=d.data();if(d.id==="config"){bud=Number(v.budget)||0;lis=v.listas||null}else if(d.id==="banco_status"){BANCO=v}else if(d.id.startsWith("pend_")){pd.push({...v,_doc:d.id})}else if(v&&v.data)its.push({...v})});PEND=pd;
       S={items:its,budget:bud};if(lis)S.listas=lis;save();
       if(AND)try{AND.salvarCache(JSON.stringify(S))}catch(e){}
       if(lis){aplicaListas(lis);if(!$("vE").hidden)editor()}
-      syncMsg("Sincronizado com sua conta");render();try{subirNotifs();atualizaAprovar()}catch(e){}
+      syncMsg("Sincronizado com sua conta"+bancoTxt());render();try{subirNotifs();atualizaAprovar()}catch(e){}
       if(!window._gIni){window._gIni=1;setTimeout(()=>buscarGmail(false),1500)}
     },()=>syncMsg("Sincronização interrompida. Recarregue a página."));
   }catch(e){syncMsg("Salvo só neste aparelho")}
