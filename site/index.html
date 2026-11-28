@@ -1080,7 +1080,7 @@ async function gPergunta(q){
     // pergunta livre: tenta a IA (Gemini), só com totais, se estiver online e logado
     const w=gMsg("","a");w.innerHTML='Pensando<span class="pdots"></span>';w.style.color="var(--muted)";
     try{
-      const sb=typeof SB!=="undefined"?SB:null;
+      const sb=window._SB||null;
       if(!sb||OFFLINE)throw 0;
       const {data:{session}}=await sb.auth.getSession();if(!session)throw 0;
       const r=await fetch(SB_URL+"/functions/v1/agente",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({pergunta:q,historico:GH.slice(-6)})});
@@ -2199,7 +2199,7 @@ function telaLogin(SB){
     if(OFFLINE)return;
     syncMsg("Conectando…");
     await carregaSB();
-    const SB=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const SB=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});window._SB=SB;
     SB.auth.onAuthStateChange((ev)=>{if(ev==="PASSWORD_RECOVERY"){const n=prompt("Digite a nova senha (mínimo 6 caracteres):");if(n&&n.length>=6)SB.auth.updateUser({password:n}).then(()=>alert("Senha alterada."))}});
     let {data:{session}}=await SB.auth.getSession();
     let user=session&&session.user;

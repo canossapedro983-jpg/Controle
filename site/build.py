@@ -66,7 +66,7 @@ function telaLogin(SB){
     if(OFFLINE)return;
     syncMsg("Conectando…");
     await carregaSB();
-    const SB=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const SB=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});window._SB=SB;
     SB.auth.onAuthStateChange((ev)=>{if(ev==="PASSWORD_RECOVERY"){const n=prompt("Digite a nova senha (mínimo 6 caracteres):");if(n&&n.length>=6)SB.auth.updateUser({password:n}).then(()=>alert("Senha alterada."))}});
     let {data:{session}}=await SB.auth.getSession();
     let user=session&&session.user;
