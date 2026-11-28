@@ -50,16 +50,20 @@ Deno.serve(async (req) => {
       ...hist.filter((m: any) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content.slice(0, 1500) }] })),
       { role: "user", parts: [{ text: pergunta }] },
     ];
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
+    const t0 = Date.now();
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
       method: "POST",
+      signal: AbortSignal.timeout(25000),
       headers: { "content-type": "application/json", "x-goog-api-key": chave },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents, generationConfig: { maxOutputTokens: 600, temperature: 0.3 } }),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents, generationConfig: { maxOutputTokens: 800, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } } }),
     });
     const j = await r.json();
-    if (!r.ok) return json({ erro: "ia", detalhe: String(j?.error?.message || r.status).slice(0, 200) });
+    console.log("gemini", r.status, Date.now() - t0, "ms");
+    if (!r.ok) { console.log("gemini erro", JSON.stringify(j).slice(0, 300)); return json({ erro: "ia", detalhe: String(j?.error?.message || r.status).slice(0, 200) }); }
     const texto = (j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").trim();
     return json({ resposta: texto || "Não consegui responder agora." });
   } catch (e) {
-    return json({ erro: String((e as Error).message || e).slice(0, 200) }, 500);
+    console.log("agente erro", String(e));
+    return json({ erro: "ia", detalhe: String((e as Error).name === "TimeoutError" ? "o Gemini demorou demais para responder" : (e as Error).message || e).slice(0, 200) });
   }
 });
