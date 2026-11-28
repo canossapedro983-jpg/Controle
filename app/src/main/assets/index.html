@@ -295,8 +295,15 @@ body.em-C .mesnav,body.em-E .mesnav,body.em-A .mesnav,body.em-M .mesnav,body.em-
 
 #toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--sombra);max-width:calc(100% - 32px)}
 
+/* Painel: saldo total em destaque e destaques em cartões */
+@media(max-width:899px){#kpis .kpi:first-child,#kpis2 .kpi:first-child{grid-column:1/-1}#kpis .kpi:first-child b,#kpis2 .kpi:first-child b{font-size:2rem}}
+#dest li{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--bg)}#dest li:first-child{padding-top:12px}#dest li:last-child{margin-bottom:0}
 /* Computador */
 @media(min-width:900px){
+ #pRes:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+ #pRes>p,#pRes>#kpis{grid-column:1/-1}#pRes>.panel{margin-top:0!important}
+ #pDash:not([hidden]){display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+ #pDash>#kpis2,#pDash>section:last-child{grid-column:1/-1}#pDash>.panel,#pDash>.grid{margin-top:0!important}#pDash>.grid{grid-template-columns:1fr}
  main{max-width:1180px;margin-left:96px;margin-right:auto;padding:0 32px 48px}
  @media(min-width:1340px){main{margin-left:auto}}
  .barra{margin:0 -32px 20px;padding:20px 32px 16px;display:grid;grid-template-columns:1fr 420px;gap:16px;align-items:end}
