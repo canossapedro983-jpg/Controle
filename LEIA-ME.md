@@ -21,3 +21,9 @@ Tabelas: `docs`, `lancamentos`, `ingest_tokens`, RPC `inserir_pendente`, RLS por
 - Leitor de notificações mais rápido (push do serviço → página, rebind ao abrir, pedido de isenção de bateria; APK 5.6).
 - Campo opcional "Descrição (o que comprou)" quando o pagamento é cartão (`obs` no lançamento).
 - Ideias pendentes (arena): aprovar sozinho + confirmar todos, anti-duplicado, contas fixas / "quanto posso gastar hoje", fechamento do mês.
+
+## Sincronização com o banco (Open Finance / Pluggy)
+- Edge Function `supabase/functions/sync-pluggy`: puxa as transações do PicPay (Pluggy `/v2/transactions`), casa com os lançamentos (mesmo valor, ±1 dia), cria compras no cartão que faltam e manda Pix/TED sem lançamento para a aba Aprovar (`pend_bk_*`).
+- Tabelas: `banco_cfg` (credenciais, só service role), `banco_tx` (transações já importadas). Backup antes da 1ª sincronização: `backup_lancamentos_pre_banco`.
+- Agendado com pg_cron a cada 2 h (`sync-pluggy`). Chamada manual: POST na função com header `x-sync-key` (ou JWT do usuário) e `{"dias":7}`.
+- Credenciais Pluggy ficam só no banco, nunca no repositório.
