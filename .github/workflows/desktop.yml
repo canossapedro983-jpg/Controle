@@ -1,0 +1,20 @@
+name: Gerar app de computador (Windows)
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with: { name: Open-Finance-Windows, path: dist/Open-Finance-Setup.exe }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop
+          name: Open Finance para Windows (última versão)
+          files: dist/Open-Finance-Setup.exe

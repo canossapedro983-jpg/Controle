@@ -1,0 +1,17 @@
+{
+  "name": "open-finance-desktop",
+  "version": "1.0.0",
+  "description": "Open Finance para computador",
+  "main": "main.js",
+  "author": "Pedro",
+  "license": "UNLICENSED",
+  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis --publish never" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "br.openfinance.desktop",
+    "productName": "Open Finance",
+    "files": ["main.js", "offline.html", "package.json"],
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Open-Finance-Setup.${ext}" }
+  }
+}
