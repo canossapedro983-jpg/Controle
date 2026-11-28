@@ -406,7 +406,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
   </nav>
   <div id="vG" hidden>
     <div class="panel" style="display:flex;flex-direction:column;gap:12px">
-      <p class="meta" style="margin:0">Pergunte sobre seus gastos, saldos e transferências. O agente usa só os dados do seu app.</p>
+      <p class="meta" style="margin:0">Pergunte sobre seus gastos, saldos e transferências. Ele calcula tudo com os lançamentos do seu app e funciona até sem internet.</p>
       <div id="gLog" role="log" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:52vh;overflow-y:auto"></div>
       <div id="gSug" style="display:flex;flex-wrap:wrap;gap:8px"></div>
       <form id="gForm" style="display:flex;gap:8px"><input id="gQ" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: quanto gastei em alimentação este mês?" aria-label="Pergunta ao agente"><button class="btn" id="gEnv" type="submit" style="width:auto;margin:0;padding:0 18px">Enviar</button></form>
@@ -810,24 +810,110 @@ $("tabL").onclick=()=>aba("L");$("tabP").onclick=()=>aba("P");$("tabR").onclick=
 // ---- Agente (Claude) ----
 const GH=[];
 function gMsg(t,quem){const d=document.createElement("div");d.textContent=t;d.style.cssText="padding:10px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;line-height:1.45;"+(quem==="u"?"align-self:flex-end;background:var(--accent);color:var(--accent-ink)":"align-self:flex-start;background:var(--track);border:1px solid var(--line)");$("gLog").appendChild(d);$("gLog").scrollTop=1e9;return d}
+const nz=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+function agPeriodo(q){
+  const h=today(),[y,m,d]=h.split("-").map(Number),pad=n=>String(n).padStart(2,"0"),ym=(yy,mm)=>yy+"-"+pad(mm);
+  const mesFim=(yy,mm)=>ym(yy,mm)+"-"+pad(new Date(yy,mm,0).getDate());
+  const add=(n)=>{const x=new Date(y,m-1,d+n);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
+  let k;
+  if(/\bhoje\b/.test(q))return{ini:h,fim:h,rot:"hoje"};
+  if(/\bontem\b/.test(q))return{ini:add(-1),fim:add(-1),rot:"ontem"};
+  if((k=q.match(/ultimos?\s+(\d{1,3})\s+dias?/)))return{ini:add(-(+k[1]-1)),fim:h,rot:"nos últimos "+k[1]+" dias"};
+  if(/semana/.test(q))return{ini:add(-6),fim:h,rot:"nos últimos 7 dias"};
+  if(/(mes|mês) (passado|anterior)|mes passado/.test(q)){const a=m===1?[y-1,12]:[y,m-1];return{ini:ym(...a)+"-01",fim:mesFim(...a),rot:"em "+MESL[a[1]-1]+" de "+a[0],mes:ym(...a)}}
+  const nomes=MESL.map(nz);
+  for(let n=0;n<12;n++){if(new RegExp("\\b"+nomes[n]+"\\b").test(q)){const yy=(q.match(/\b(20\d\d)\b/)||[])[1]?+q.match(/\b(20\d\d)\b/)[1]:(n+1>m?y-1:y);return{ini:ym(yy,n+1)+"-01",fim:mesFim(yy,n+1),rot:"em "+MESL[n]+" de "+yy,mes:ym(yy,n+1)}}}
+  if(/\b(tudo|total|desde o (inicio|comeco)|geral)\b/.test(q)&&!/saldo/.test(q))return{ini:"0000-00-00",fim:"9999-99-99",rot:"no total"};
+  return{ini:ym(y,m)+"-01",fim:h,rot:"neste mês",mes:ym(y,m)};
+}
+function agenteLocal(raw){
+  const q=nz(raw),h=today(),P=agPeriodo(q);
+  const itens=S.items.filter(i=>!/ajuste de saldo/i.test(i.desc||""));
+  const no=(a,P)=>a.filter(i=>i.data>=P.ini&&i.data<=P.fim);
+  const cats=Object.keys(CATS).filter(c=>q.includes(nz(c)));
+  const lojas=[...new Set(itens.map(i=>i.desc).filter(d=>d&&nz(d).length>=3))].filter(d=>q.includes(nz(d))).sort((a,b)=>b.length-a.length).slice(0,1);
+  const pag=[["pix","Pix"],["debito","Cartão de débito"],["credito","Cartão de crédito"],["dinheiro","Dinheiro"],["boleto","Boleto"]].find(x=>q.includes(x[0]));
+  const filtro=a=>a.filter(i=>(!cats.length||cats.includes(i.cat))&&(!lojas.length||i.desc===lojas[0])&&(!pag||i.pag===pag[1]));
+  const desc=[cats.length?"em "+cats.join(", "):"",lojas.length?"em "+lojas[0]:"",pag?"no "+pag[1]:""].filter(Boolean).join(" ");
+  const soma=a=>a.reduce((s,i)=>s+i.valor,0);
+  const lista=a=>a.map(i=>{const [yy,mm,dd]=i.data.split("-");return "• "+dd+"/"+mm+" "+i.desc+" — "+brl(i.valor)}).join("\n");
+  const grupo=(a,f)=>{const o={};a.forEach(i=>{const k=f(i)||"Outros";o[k]=(o[k]||0)+i.valor});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+  const [y,m,d]=h.split("-").map(Number),diasMes=new Date(y,m,0).getDate();
+  const saidas=P0=>filtro(no(itens.filter(i=>i.tipo==="out"),P0));
+  // saldo
+  if(/saldo|quanto (eu )?tenho|dinheiro (na|em) conta|quanto (tem|sobrou)/.test(q)&&!/gast/.test(q)){
+    const t=saldosTres();
+    if(/outros? banco/.test(q))return"Seu saldo em outros bancos é "+brl(t.ou)+".";
+    if(/picpay/.test(q))return"Seu saldo no PicPay é "+brl(t.pp)+".";
+    return"Saldo PicPay: "+brl(t.pp)+"\nSaldo de outros bancos: "+brl(t.ou)+"\nSaldo total: "+brl(t.tot);
+  }
+  // transferências
+  if(/transfer|outros? banco/.test(q)){
+    const a=no(itens.filter(i=>i.tipo==="tr"),P),ent=a.filter(i=>i.sentido==="in"),sai=a.filter(i=>i.sentido==="out");
+    if(!a.length)return"Não achei transferências entre suas contas "+P.rot+".";
+    return"Transferências entre suas contas "+P.rot+":\n• Entraram no PicPay: "+brl(soma(ent))+" ("+ent.length+")\n• Saíram do PicPay: "+brl(soma(sai))+" ("+sai.length+")\nElas não contam como gasto nem como receita.";
+  }
+  // receitas
+  if(/receb|receita|entrou|entrada|ganhei|ganho/.test(q)){
+    const a=filtro(no(itens.filter(i=>i.tipo==="in"),P));
+    if(!a.length)return"Não achei receitas "+desc+" "+P.rot+".";
+    return"Você recebeu "+brl(soma(a))+" "+P.rot+" em "+a.length+" lançamento(s).\n"+lista(a.slice().sort((x,y)=>y.valor-x.valor).slice(0,5));
+  }
+  // última compra
+  if(/ultim[ao]s?\s+(compra|gasto|lancamento|despesa)|ultimas?\b/.test(q)){
+    const a=filtro(itens.filter(i=>i.tipo==="out")).sort((x,y)=>(y.data+(y.hora||"")).localeCompare(x.data+(x.hora||""))).slice(0,5);
+    return a.length?"Seus últimos gastos"+(desc?" "+desc:"")+":\n"+lista(a):"Não achei gastos.";
+  }
+  // maiores
+  if(/maior|mais cara|mais caro|top|ranking/.test(q)){
+    const a=saidas(P).sort((x,y)=>y.valor-x.valor).slice(0,5);
+    return a.length?"Maiores gastos "+P.rot+(desc?" "+desc:"")+":\n"+lista(a):"Não achei gastos "+P.rot+".";
+  }
+  // comparar
+  if(/compar|versus|\bvs\b|em relacao ao mes|(mais|menos) (que|do que) (no )?mes passado/.test(q)){
+    const cur={ini:h.slice(0,7)+"-01",fim:h},pm=m===1?[y-1,12]:[y,m-1],pk=pm[0]+"-"+String(pm[1]).padStart(2,"0");
+    const ant={ini:pk+"-01",fim:pk+"-"+String(Math.min(d,new Date(pm[0],pm[1],0).getDate())).padStart(2,"0")};
+    const a=soma(saidas(cur)),b=soma(saidas(ant)),dif=a-b;
+    return"Até o dia "+d+", você gastou "+brl(a)+" neste mês e "+brl(b)+" no mês passado.\n"+(b===0?"Não há gastos no mês passado para comparar.":(dif>0?"Isso é "+brl(dif)+" a mais ("+Math.round(dif/b*100)+"%).":"Isso é "+brl(-dif)+" a menos ("+Math.round(-dif/b*100)+"%)."));
+  }
+  // média
+  if(/media/.test(q)){
+    const a=saidas(P),dias=P.mes===h.slice(0,7)?d:P.ini==="0000-00-00"?Math.max(1,Math.round((Date.parse(h)-Date.parse(itens.reduce((mn,i)=>i.data<mn?i.data:mn,h)))/864e5)+1):Math.max(1,Math.round((Date.parse(P.fim)-Date.parse(P.ini))/864e5)+1);
+    return"Você gasta em média "+brl(soma(a)/dias)+" por dia "+P.rot+(desc?" "+desc:"")+" (total "+brl(soma(a))+" em "+dias+" dia(s)).";
+  }
+  // projeção / sobra
+  if(/projec|vai fechar|fim do mes|posso gastar|sobr|previs|ritmo/.test(q)){
+    const cur={ini:h.slice(0,7)+"-01",fim:h},g=soma(no(itens.filter(i=>i.tipo==="out"),cur)),r=soma(no(itens.filter(i=>i.tipo==="in"),cur)),ritmo=g/d*diasMes,rest=diasMes-d,t=saldosTres();
+    return"Neste mês você já gastou "+brl(g)+" e recebeu "+brl(r)+".\nNo ritmo atual ("+brl(g/d)+" por dia), os gastos fecham o mês em cerca de "+brl(ritmo)+".\nSeu saldo no PicPay é "+brl(t.pp)+(rest>0?"; dá cerca de "+brl(Math.max(0,t.pp)/rest)+" por dia nos "+rest+" dias que faltam.":".");
+  }
+  // quantas
+  if(/quantas|quantos/.test(q)){
+    const a=saidas(P);return"Foram "+a.length+" gasto(s) "+(desc?desc+" ":"")+P.rot+", somando "+brl(soma(a))+".";
+  }
+  // categorias / onde gastei
+  if(/categoria|onde (eu )?gast|em que (eu )?gast|distribu|por categoria/.test(q)||(/gast/.test(q)&&!cats.length&&!lojas.length&&!pag&&/principal|mais/.test(q))){
+    const a=saidas(P),tot=soma(a);if(!a.length)return"Não achei gastos "+P.rot+".";
+    return"Gastos "+P.rot+" por categoria (total "+brl(tot)+"):\n"+grupo(a,i=>i.cat).slice(0,8).map(([c,v])=>"• "+c+": "+brl(v)+" ("+Math.round(v/tot*100)+"%)").join("\n");
+  }
+  // gastei (padrão)
+  if(/gast|paguei|despesa|compr|quanto/.test(q)){
+    const a=saidas(P),tot=soma(a);
+    if(!a.length)return"Não achei gastos "+desc+" "+P.rot+".";
+    let r="Você gastou "+brl(tot)+(desc?" "+desc:"")+" "+P.rot+" ("+a.length+" lançamento"+(a.length>1?"s":"")+").";
+    if(!cats.length&&!lojas.length){const g=grupo(a,i=>i.cat).slice(0,3);r+="\nMaiores categorias: "+g.map(([c,v])=>c+" "+brl(v)).join(", ")+"."}
+    else r+="\n"+lista(a.slice().sort((x,y)=>y.valor-x.valor).slice(0,5));
+    return r;
+  }
+  return"Não entendi essa pergunta. Eu respondo sobre:\n• Saldos (PicPay, outros bancos, total)\n• Quanto gastou, por período, categoria, loja ou forma de pagamento\n• Maiores gastos, últimos gastos e média por dia\n• Receitas e transferências entre suas contas\n• Comparação com o mês passado e projeção do mês\nExemplo: \"quanto gastei com alimentação em novembro?\"";
+}
 async function gPergunta(q){
   q=String(q||"").trim();if(!q)return;
-  gMsg(q,"u");$("gQ").value="";$("gEnv").disabled=true;const w=gMsg("Pensando…","a");w.style.color="var(--muted)";
-  try{
-    const sb=typeof SB!=="undefined"?SB:null;
-    if(!sb||OFFLINE)throw new Error("O agente precisa de internet e de login.");
-    const {data:{session}}=await sb.auth.getSession();
-    if(!session)throw new Error("Entre na sua conta para usar o agente.");
-    const r=await fetch(SB_URL+"/functions/v1/agente",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({pergunta:q,historico:GH})});
-    const j=await r.json();
-    if(j.erro==="sem_chave")throw new Error("O agente ainda não foi ativado: falta a chave da IA no servidor.");
-    if(j.erro)throw new Error("Não consegui responder agora. Tente de novo em instantes.");
-    w.textContent=j.resposta||"Sem resposta.";w.style.color="";GH.push({role:"user",content:q},{role:"assistant",content:w.textContent});
-  }catch(e){w.textContent=String(e.message||e);w.style.color="var(--out)"}
-  $("gEnv").disabled=false;$("gLog").scrollTop=1e9;
+  gMsg(q,"u");$("gQ").value="";
+  let t;try{t=agenteLocal(q)}catch(e){t="Não consegui calcular isso agora."}
+  gMsg(t,"a");
 }
 $("gForm").onsubmit=e=>{e.preventDefault();gPergunta($("gQ").value)};
-$("gSug").innerHTML=["Quanto gastei este mês?","Quais minhas 5 maiores despesas?","Qual meu saldo total?","Onde gastei mais no cartão?"].map(t=>`<button type="button" class="ghost">${t}</button>`).join("");
+$("gSug").innerHTML=["Qual meu saldo?","Quanto gastei este mês?","Onde gastei mais?","Maiores gastos do mês","Comparar com o mês passado","Como vai fechar o mês?","Transferências entre minhas contas"].map(t=>`<button type="button" class="ghost">${t}</button>`).join("");
 $("gSug").querySelectorAll("button").forEach(b=>b.onclick=()=>gPergunta(b.textContent));
 gMsg("Oi! Sou o agente do Open Finance. Pergunte sobre seus gastos, saldos e transferências.","a");
 
