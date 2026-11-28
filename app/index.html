@@ -138,6 +138,15 @@ html.claro:root{--bg:#F4F4F4;--surface:#FFFFFF;--ink:#0A0A0A;--muted:#6B6B6B;--l
 
 
 
+.kpi{position:relative;overflow:hidden}.kpi.st-ok{--st:var(--in)}.kpi.st-warn{--st:var(--warn)}.kpi.st-bad{--st:var(--out)}
+.kpi[class*="st-"]::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--st)}
+.kpi[class*="st-"] b{color:var(--st)}.kpi .vr{display:block;font-size:.8rem;color:var(--st,var(--muted));font-weight:600;margin-top:2px}.kpi .mt{display:block;font-size:.78rem;color:var(--muted);margin-top:2px}
+.sel{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--st);color:var(--st);border-radius:99px;padding:1px 9px;font-size:.74rem;font-weight:600;white-space:nowrap}.sel::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--st)}
+.st-ok{--st:var(--in)}.st-warn{--st:var(--warn)}.st-bad{--st:var(--out)}
+#pSeg{margin-bottom:16px}#pSeg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+#dest{list-style:none;margin:0;padding:0}#dest li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}#dest li:first-child{border-top:0;padding-top:0}
+#dest .ic{flex:none;width:10px;height:10px;border-radius:50%;background:var(--st);margin-top:6px;box-shadow:0 0 0 4px color-mix(in srgb,var(--st) 18%,transparent)}#dest b{display:block;font-weight:600}#dest span.t{color:var(--muted);font-size:.88rem}
+#ult{width:100%;border-collapse:collapse}#ult td,#ult th{padding:10px 8px 10px 0;border-top:1px solid var(--line);text-align:left;font-size:.88rem}#ult th{border-top:0;color:var(--muted);font-weight:500;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}#ult .n{text-align:right;padding-right:0;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
 .kpi span{color:var(--muted);font-size:.85rem}.kpi b{display:block;font:600 1.35rem var(--display);margin-top:4px}
@@ -474,6 +483,11 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
       <div class="cfg"><div><b>Somar o que sobrou dos meses anteriores</b><small>Saldo acumulado de um mês para o outro</small></div><label class="sw"><input type="checkbox" id="cAcum"><span></span></label></div>
       <div class="cfg"><div><b>Saldo inicial no PicPay</b><small>Quanto tinha na conta antes do primeiro lançamento</small></div><input id="cSIni" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Saldo inicial em outros bancos</b><small>Quanto tinha nas suas outras contas</small></div><input id="cSOut" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <div class="cfg"><div><b>Meta de entradas do mês</b><small>R$. Vazio = média dos 3 meses anteriores</small></div><input id="cMEnt" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <div class="cfg"><div><b>Meta de gastos do mês</b><small>R$. Vazio = média dos 3 meses anteriores</small></div><input id="cMSai" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <div class="cfg"><div><b>Meta de poupança</b><small>% das entradas que sobra</small></div><input id="cMPou" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <div class="cfg"><div><b>Verde a partir de</b><small>% da meta atingida</small></div><input id="cFVer" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <div class="cfg"><div><b>Amarelo a partir de</b><small>Abaixo disso fica vermelho</small></div><input id="cFAma" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Semana começa no</b><small>Usado em Resumo e "Sua semana"</small></div><select id="cSem"><option value="seg">Segunda</option><option value="dom">Domingo</option></select></div>
       <div class="cfg"><div><b>Importar extrato a partir de</b><small>Data que já vem preenchida</small></div><select id="cImp"><option value="mes">Início do mês</option><option value="tudo">Importar tudo</option></select></div>
       <div class="cfg" id="cGmailRow"><div><b>Buscar Pix no Gmail</b><small>Procura e-mails de Pix ao abrir o app</small></div><label class="sw"><input type="checkbox" id="cGmail"><span></span></label></div>
@@ -567,7 +581,11 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
     <section class="panel" style="margin-top:16px"><h2>Lançamentos do período</h2><ul id="rLista"></ul></section>
   </div>
   <div id="vP" hidden>
+    <div class="seg" id="pSeg" role="group" aria-label="Seção do painel"><button type="button" data-pv="res" aria-pressed="true">Resumo</button><button type="button" data-pv="dash" aria-pressed="false">Dashboard Principal</button></div>
+    <div id="pRes">
+    <p class="meta" style="margin:0 0 12px">A cor mostra como cada valor está em relação à sua meta (Configurações).</p>
     <div class="kpis" id="kpis"></div>
+    <section class="panel" style="margin-top:16px"><h2>Destaques do período</h2><ul id="dest"></ul></section>
     <section class="panel" id="agente" style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
       <h2 style="margin:0">Pergunte ao Open Finance</h2>
       <div id="gLog" role="log" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;min-height:96px;max-height:46vh;overflow-y:auto"></div>
@@ -583,6 +601,9 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
         <form id="gForm" style="display:flex;gap:8px"><input id="gQ" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: quanto gastei em alimentação este mês?" aria-label="Pergunta ao Fin"><button class="btn" id="gEnv" type="submit" style="width:auto;margin:0;padding:0 18px">Enviar</button></form>
       </div>
     </section>
+    </div>
+    <div id="pDash" hidden>
+    <div class="kpis" id="kpis2"></div>
     <section class="panel" style="margin-top:16px"><h2>Últimos 6 meses</h2><div class="chart" id="cMeses"></div>
       <div class="leg"><span><i style="background:var(--in)"></i>Receitas</span><span><i style="background:var(--out)"></i>Gastos</span></div></section>
     <div class="grid">
@@ -591,6 +612,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
     </div>
     <section class="panel" style="margin-top:16px"><h2>Gasto por dia no mês</h2><div class="chart" id="cDias"></div></section>
     <section class="panel" style="margin-top:16px"><h2>Maiores gastos do mês</h2><ul id="top"></ul></section>
+    <section class="panel" style="margin-top:16px"><h2>Últimos lançamentos</h2><div style="overflow-x:auto"><table id="ult"></table></div></section>
+    </div>
   </div>
   <div id="vL">
    <div class="colA">
@@ -1021,6 +1044,7 @@ async function gPergunta(q){
   }else{gMsg(t,"a");GH.push({role:"user",content:q},{role:"assistant",content:t})}
   f.classList.remove("pensa");$("gBalao").textContent="Pronto! Quer saber mais alguma coisa?";$("gLog").scrollTop=1e9;
 }
+document.querySelectorAll("#pSeg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#pSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("pRes").hidden=b.dataset.pv!=="res";$("pDash").hidden=b.dataset.pv!=="dash"});
 $("gForm").onsubmit=e=>{e.preventDefault();gPergunta($("gQ").value)};
 $("gSug").innerHTML=["O que devo olhar no painel?","Por que meu saldo é esse?","Por que gastei esse valor?","Qual meu saldo?","Quanto gastei este mês?","Onde gastei mais?","Maiores gastos do mês","Comparar com o mês passado","Como vai fechar o mês?","Transferências entre minhas contas"].map(t=>`<button type="button" class="ghost">${t}</button>`).join("");
 $("gSug").querySelectorAll("button").forEach(b=>b.onclick=()=>gPergunta(b.textContent));
@@ -1079,12 +1103,32 @@ function painel(mes){
   const gastos=S.items.filter(i=>i.data.slice(0,7)===mes&&i.tipo==="out");
   const porCat={};gastos.forEach(i=>porCat[i.cat]=(porCat[i.cat]||0)+i.valor);
   const cats=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
-  $("kpis").innerHTML=[
-    ["Saldo do mês",brl(cur.r-cur.g),cur.r-cur.g<0?"out":"in",""],
-    ["Gastos",brl(cur.g),"out",varr===null?"sem mês anterior":(varr>0?"▲ ":"▼ ")+Math.abs(varr)+"% vs mês anterior"],
-    ["Média por dia",brl(media),"",diasPass+" dia(s) considerados"],
-    ["Maior categoria",cats.length?esc(cats[0][0]):"—","",cats.length?brl(cats[0][1]):""]
-  ].map(([a,b,c,d])=>`<div class="kpi"><span>${a}</span><b class="${c}">${b}</b><small>${d}</small></div>`).join("");
+  const t3=saldosTres(),mAnt=ts.slice(2,5).filter(t=>t.r>0||t.g>0);
+  const avg=f=>mAnt.length?mAnt.reduce((a,t)=>a+t[f],0)/mAnt.length:0;
+  const mEnt=PREFS.metaEnt||avg("r"),mSai=PREFS.metaSai||avg("g"),mPou=PREFS.metaPou||0;
+  const pou=cur.r>0?Math.round((cur.r-cur.g)/cur.r*1000)/10:null;
+  const stat=(v,meta,dir)=>{if(!(meta>0)||v==null)return"";const q=dir>0?v/meta:(v>0?meta/v:9);const pc=q*100;return pc>=(PREFS.faixaV||100)?"ok":pc>=(PREFS.faixaA||70)?"warn":"bad"};
+  const sign=v=>v>=0?"ok":"bad";
+  const pv=(a,b)=>b>0?Math.round((a-b)/b*100):null;
+  const vtxt=(a,b)=>{const p=pv(a,b);return p===null?"sem mês anterior":(p>=0?"▲ ":"▼ ")+Math.abs(p)+"% vs mês anterior"};
+  const KP=[
+    ["Saldo total",brl(t3.tot),sign(t3.tot),"Soma dos seus bancos"],
+    ["Entradas do mês",brl(cur.r),stat(cur.r,mEnt,1)||"",vtxt(cur.r,ant.r),mEnt>0?"Meta: "+brl(mEnt):""],
+    ["Saídas do mês",brl(cur.g),stat(cur.g,mSai,-1)||"",vtxt(cur.g,ant.g),mSai>0?"Meta: "+brl(mSai):""],
+    ["Taxa de poupança",pou===null?"—":pou.toLocaleString("pt-BR")+"%",pou===null?"":stat(pou,mPou,1)||(pou>=0?"ok":"bad"),"Do que entrou, quanto sobrou",mPou>0?"Meta: "+mPou.toLocaleString("pt-BR")+"%":""],
+    ["Saldo PicPay",brl(t3.pp),sign(t3.pp),"Conta com Open Finance"],
+    ["Outros bancos",brl(t3.ou),sign(t3.ou),(PREFS.saldoOutIni||0)===0&&t3.ou<0?"Informe o saldo inicial em Configurações":"Fora do PicPay"]
+  ];
+  const kh=KP.map(([a,b,st,d,m])=>`<div class="kpi${st?" st-"+st:""}"><span>${a}</span><b>${b}</b><span class="vr">${d}</span>${m?`<span class="mt">${m}</span>`:""}${st?`<span class="sel st-${st}" style="margin-top:8px">${{ok:"Bom",warn:"Atenção",bad:"Ruim"}[st]}</span>`:""}</div>`).join("");
+  $("kpis").innerHTML=kh;$("kpis2").innerHTML=kh;
+  // destaques
+  const D=[];
+  if(mSai>0){const p=Math.round((cur.g/mSai-1)*100);D.push([stat(cur.g,mSai,-1)||"ok",p>0?"Saídas do mês estão "+p+"% acima da meta":"Saídas dentro da meta",brl(cur.g)+" gastos de uma meta de "+brl(mSai)])}
+  if(mEnt>0)D.push([stat(cur.r,mEnt,1)||"ok",cur.r>=mEnt?"Entradas na meta":"Entradas abaixo da meta",brl(cur.r)+" recebidos de uma meta de "+brl(mEnt)]);
+  if(cats.length)D.push(["warn","Maior gasto: "+cats[0][0],brl(cats[0][1])+" ("+Math.round(cats[0][1]/cur.g*100)+"% das saídas)"]);
+  if((PREFS.saldoOutIni||0)===0&&t3.ou<0)D.push(["warn","Saldo de outros bancos negativo","Falta informar o saldo inicial deles em Configurações"]);
+  if(!D.length)D.push(["ok","Sem destaques por enquanto","Lance gastos e receitas para ver comparações com suas metas"]);
+  $("dest").innerHTML=D.map(x=>`<li class="st-${x[0]}"><span class="ic"></span><div><b>${esc(x[1])}</b><span class="t">${esc(x[2])}</span></div></li>`).join("");
   // barras 6 meses
   const W=420,H=230,pl=56,pb=28,mx=Math.max(1,...ts.map(t=>Math.max(t.r,t.g)));
   const gw=(W-pl)/6,bw=Math.min(28,gw/3);
@@ -1113,6 +1157,8 @@ function painel(mes){
   $("cDias").innerHTML=s2+"</svg>";
   // top
   const top=gastos.slice().sort((a,b)=>b.valor-a.valor).slice(0,5);
+  const ul=S.items.filter(i=>i.data.slice(0,7)===mes&&i.tipo!=="tr").sort((a,b)=>(b.data+(b.hora||"")).localeCompare(a.data+(a.hora||""))).slice(0,8);
+  $("ult").innerHTML=ul.length?'<tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="n">Valor</th><th class="n">Status</th></tr>'+ul.map(i=>{const sh=i.tipo==="out"&&cur.g>0?i.valor/cur.g:0,st=i.tipo==="in"?"ok":sh>=.15?"bad":sh>=.05?"warn":"ok",[y,m,d]=i.data.split("-");return `<tr><td>${d}/${m}</td><td>${esc(i.desc)}</td><td>${esc(i.cat||"")}</td><td class="n ${i.tipo==="in"?"in":"out"}">${i.tipo==="in"?"+":"−"} ${brl(i.valor)}</td><td class="n"><span class="sel st-${st}" title="Gasto: peso na soma das saídas do mês">${{ok:"Bom",warn:"Atenção",bad:"Ruim"}[st]}</span></td></tr>`}).join(""):"<tr><td>Nenhum lançamento neste mês.</td></tr>";
   $("top").innerHTML=top.length?top.map(i=>{const [y,m,d]=i.data.split("-");return `<li><span class="dot" style="background:${CATS[i.cat]||"#888"}"></span><div class="d"><span>${esc(i.desc)}</span><small>${esc(i.cat)} · ${d}/${m}</small></div><span class="v out">− ${brl(i.valor)}</span></li>`}).join(""):'<li class="empty">Nenhum gasto neste mês.</li>';
 }
 let SUG=["Mercado","Padaria","Restaurante","Lanche","iFood","Combustível","Uber","Ônibus","Aluguel","Condomínio","Conta de luz","Conta de água","Internet","Celular","Farmácia","Plano de saúde","Academia","Streaming","Escola","Curso"];
@@ -1138,7 +1184,7 @@ let OCULTAS=["Compra realiza"];
 let FIXAS=[],FIXAS_IGN=[];
 const TAXAS_PADRAO={selic:13.75,cdi:13.65,tr:0.1616,em:"2026-11-04",obs:"Copom manteve a Selic em 13,75% em 04/11/2026"};
 let INVEST=[],TAXAS={...TAXAS_PADRAO};
-const PREFS_PADRAO={tema:"escuro",inicio:"L",pagPadrao:"Cartão de débito",pagPadraoR:"Pix",semana:true,auto:true,confirma:true,iniSemana:"seg",privado:false,fonte:"normal",acumula:true,saldoIni:0,saldoOutIni:0,onde:true,ordem:"recentes",importa:"mes",gmail:true,ocultaAbrir:false,fPicpay:true,fCarteira:true,fGmail:true,telas:{R:true,P:true,A:true,E:true},lembrete:false,lembreteHora:"20:00",autoAprova:false,meuNome:"",porDia:true};
+const PREFS_PADRAO={tema:"escuro",inicio:"L",pagPadrao:"Cartão de débito",pagPadraoR:"Pix",semana:true,auto:true,confirma:true,iniSemana:"seg",privado:false,fonte:"normal",acumula:true,saldoIni:0,saldoOutIni:0,metaEnt:0,metaSai:0,metaPou:20,faixaV:100,faixaA:70,onde:true,ordem:"recentes",importa:"mes",gmail:true,ocultaAbrir:false,fPicpay:true,fCarteira:true,fGmail:true,telas:{R:true,P:true,A:true,E:true},lembrete:false,lembreteHora:"20:00",autoAprova:false,meuNome:"",porDia:true};
 let PREFS={...PREFS_PADRAO};
 const OLHO='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const OLHO_X='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
@@ -1555,7 +1601,7 @@ function telaConfig(){try{diagTela()}catch(e){}
   try{$("cTA").closest(".cfg").hidden=true}catch(e){}const tl=PREFS.telas||{};["R","P","A","E","B","X","F","I"].forEach(k=>$("cT"+k).checked=tl[k]!==false);
   const tv=travaCfg();$("cTrava").value=tv.modo||"";$("cPinBox").hidden=true;$("cTrocaRow").hidden=!tv.pin||!tv.modo;
   const temBio=!!(window.Android&&typeof Android.temBiometria==="function"&&Android.temBiometria());$("cTrava").querySelector('[value="bio"]').hidden=!temBio;
-  const temLemb=!!(window.Android&&typeof Android.lembrete==="function");$("cLembBox").hidden=!temLemb;$("cLemb").checked=PREFS.lembrete;$("cLembH").value=PREFS.lembreteHora;$("cFonte").value=PREFS.fonte;$("cOrdem").value=PREFS.ordem;$("cSem").value=PREFS.iniSemana;$("cImp").value=PREFS.importa;$("cPriv").checked=PREFS.privado;$("cOnde").checked=PREFS.onde;$("cAcum").checked=PREFS.acumula;$("cSIni").value=fmtPct(PREFS.saldoIni||0,2);$("cSOut").value=fmtPct(PREFS.saldoOutIni||0,2);$("cGmail").checked=PREFS.gmail;$("cInicio").value=PREFS.inicio;$("cSemana").checked=PREFS.semana;$("cAuto").checked=PREFS.auto;$("cConf").checked=PREFS.confirma;$("cPorDia").checked=PREFS.porDia!==false;$("cAutoApr").checked=!!PREFS.autoAprova;$("cNome").value=PREFS.meuNome||"";
+  const temLemb=!!(window.Android&&typeof Android.lembrete==="function");$("cLembBox").hidden=!temLemb;$("cLemb").checked=PREFS.lembrete;$("cLembH").value=PREFS.lembreteHora;$("cFonte").value=PREFS.fonte;$("cOrdem").value=PREFS.ordem;$("cSem").value=PREFS.iniSemana;$("cImp").value=PREFS.importa;$("cPriv").checked=PREFS.privado;$("cOnde").checked=PREFS.onde;$("cAcum").checked=PREFS.acumula;$("cSIni").value=fmtPct(PREFS.saldoIni||0,2);$("cMEnt").value=PREFS.metaEnt?fmtPct(PREFS.metaEnt,2):"";$("cMSai").value=PREFS.metaSai?fmtPct(PREFS.metaSai,2):"";$("cMPou").value=fmtPct(PREFS.metaPou,2);$("cFVer").value=fmtPct(PREFS.faixaV,0);$("cFAma").value=fmtPct(PREFS.faixaA,0);$("cSOut").value=fmtPct(PREFS.saldoOutIni||0,2);$("cGmail").checked=PREFS.gmail;$("cInicio").value=PREFS.inicio;$("cSemana").checked=PREFS.semana;$("cAuto").checked=PREFS.auto;$("cConf").checked=PREFS.confirma;$("cPorDia").checked=PREFS.porDia!==false;$("cAutoApr").checked=!!PREFS.autoAprova;$("cNome").value=PREFS.meuNome||"";
   const tn=typeof TEM_NOTIF!=="undefined"&&TEM_NOTIF;$("cNotif").hidden=!tn;
   if(tn){let ok=true;try{ok=AND.notifPermitida()}catch(e){}$("cNotifTxt").textContent=ok?"Ativa: compras do PicPay e da Carteira do Google chegam na aba Aprovar.":"Desativada: ative para as compras chegarem sozinhas na aba Aprovar.";$("cNotifBtn").onclick=()=>AND.abrirPermissaoNotif()}
 }
@@ -1645,6 +1691,7 @@ function conferir(){
   box.appendChild(b);
   const dica=document.createElement("p");dica.className="meta";dica.style.margin="8px 0 0";dica.textContent="Dica: antes do ajuste, confira a aba Aprovar e a Busca para achar o lançamento que falta.";box.appendChild(dica);
 }
+[["cMEnt","metaEnt"],["cMSai","metaSai"],["cMPou","metaPou"],["cFVer","faixaV"],["cFAma","faixaA"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)&&n>=0?n:(PREFS_PADRAO[k]||0);$(id).value=PREFS[k]?fmtPct(PREFS[k],2):"";salvaPrefs();render()});
 [["cSIni","saldoIni"],["cSOut","saldoOutIni"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)?n:0;$(id).value=fmtPct(PREFS[k],2);salvaPrefs();render()});
 $("cbAbrir").onclick=()=>{$("cbBox").hidden=!$("cbBox").hidden;if(!$("cbBox").hidden){conferir();$("cbVal").focus()}};
 {const v=$("cbVal");v.addEventListener("input",()=>{const d=v.value.replace(/\D/g,"");if(d.length>11)v.value=d.slice(0,11);mascara(v);conferir()});}
