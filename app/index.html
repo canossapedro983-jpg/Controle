@@ -1731,7 +1731,7 @@ function busca(){
 $("bQ").addEventListener("input",busca);$("bPer").onchange=busca;$("bTipo").onchange=busca;
 // ---------- Conferir com o banco ----------
 function saldoHoje(){const h=today();return Math.round(((PREFS.saldoIni||0)+S.items.reduce((s,i)=>i.data<=h?s+VALS(i):s,0))*100)/100}
-function saldosTres(){const h=today();let net=0;S.items.forEach(i=>{if(i.tipo==="tr"&&i.data<=h)net+=VALS(i)});const pp=saldoHoje(),ou=Math.round(((PREFS.saldoOutIni||0)-net)*100)/100;return{pp,ou,tot:Math.round((pp+ou)*100)/100}}
+function saldosTres(){const h=today();let net=0;S.items.forEach(i=>{if(i.tipo==="tr"&&i.data<=h)net+=VALS(i)});if(!PREFS.outZ&&S.items.length){PREFS.saldoOutIni=Math.round(net*100)/100;PREFS.outZ=1;try{localStorage.setItem(KEY+"-prefs",JSON.stringify(PREFS))}catch(e){}setTimeout(()=>{try{gravaListas();render()}catch(e){}},300)}const pp=saldoHoje(),ou=Math.round(((PREFS.saldoOutIni||0)-net)*100)/100;return{pp,ou,tot:Math.round((pp+ou)*100)/100}}
 function conferir(){
   const app=saldoHoje();$("cbApp").textContent=brl(app);
   const v=$("cbVal").value.trim();const box=$("cbRes");box.innerHTML="";if(!v)return;
