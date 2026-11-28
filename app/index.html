@@ -915,6 +915,12 @@ function agExplica(q){
 }
 function agenteLocal(raw){
   const q=nz(raw),h=today();
+  const nomeU=(PREFS.meuNome||"").trim();
+  if(/^(oi+|ola+|eae|e ai|opa|bom dia|boa tarde|boa noite|hey|hello|salve|fala)\b[ !?.,]*(fin)?[ !?.]*$/.test(q))return (/bom dia/.test(q)?"Bom dia":/boa tarde/.test(q)?"Boa tarde":/boa noite/.test(q)?"Boa noite":"Oi")+(nomeU?", "+nomeU:"")+"! Eu sou o Fin. Posso te mostrar seus saldos, explicar o Painel ou dizer onde você gastou mais. Por onde quer começar?";
+  if(/(tudo bem|como vai|como voce esta|td bem)/.test(q))return "Tudo certo por aqui! E com suas contas, quer que eu dê uma olhada? Pergunte, por exemplo, \"qual meu saldo?\"";
+  if(/(obrigad\w*|valeu|vlw|show|legal|ok)\b/.test(q)&&q.length<30)return "De nada! Se precisar de mais alguma coisa sobre suas contas, é só perguntar.";
+  if(/(quem (e|eh) voce|quem e vc|seu nome|o que voce faz|o que vc faz|ajuda|help|o que (posso|eu posso) perguntar)/.test(q))return "Eu sou o Fin, o assistente do Open Finance. Eu calculo com os seus lançamentos e respondo sobre:\n• Saldos (PicPay, outros bancos e total)\n• Quanto você gastou, por período, categoria, loja ou forma de pagamento\n• Maiores gastos, últimos gastos e média por dia\n• Receitas e transferências entre suas contas\n• Comparação com o mês passado e projeção do mês\n• Por que cada número do Painel está daquele jeito\nExemplo: \"por que meu saldo é esse?\"";
+  if(/(tchau|ate mais|ate logo|flw)/.test(q))return "Até mais! Quando quiser conferir suas contas, é só voltar.";
   if(/por ?que|porque|de onde vem|como (foi|e) calculad|o que (significa|quer dizer)|explica|o que (devo|eu devo|preciso|tenho que) (olhar|ver|analisar)|como (ler|usar|interpretar)|nao bate|diferenca|numero/.test(q)){try{return agExplica(q)}catch(e){return "Não consegui explicar isso agora."}}
   const P=agPeriodo(q);
   const itens=S.items;
