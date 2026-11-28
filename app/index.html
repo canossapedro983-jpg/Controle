@@ -828,9 +828,95 @@ function agPeriodo(q){
   if(/\b(tudo|total|desde o (inicio|comeco)|geral)\b/.test(q)&&!/saldo/.test(q))return{ini:"0000-00-00",fim:"9999-99-99",rot:"no total"};
   return{ini:ym(y,m)+"-01",fim:h,rot:"neste mês",mes:ym(y,m)};
 }
+
+function agExplica(q){
+  const mes=($("mes")&&$("mes").value)||today().slice(0,7),[Y,M]=mes.split("-").map(Number),h=today();
+  const ini=mes+"-01",fim=mes+"-31",nomeMes=MESL[M-1]+" de "+Y;
+  const it=S.items,doMes=it.filter(i=>i.data.slice(0,7)===mes);
+  const S_=(a,t)=>a.filter(i=>i.tipo===t).reduce((x,i)=>x+i.valor,0);
+  const rec=S_(doMes,"in"),gas=S_(doMes,"out"),trMes=doMes.reduce((x,i)=>x+(i.tipo==="tr"?VALS(i):0),0);
+  const antes=it.filter(i=>i.data<ini),ant=(PREFS.acumula?(PREFS.saldoIni||0):0)+(PREFS.acumula?antes.reduce((x,i)=>x+VALS(i),0):0);
+  const ajustes=doMes.filter(i=>/ajuste de saldo/i.test(i.desc||""));
+  const notaAj=ajustes.length?"\nAtenção: este mês há "+ajustes.length+" \"Ajuste de saldo\" ("+brl(ajustes.reduce((x,i)=>x+(i.tipo==="in"?i.valor:-i.valor),0))+" no resultado). Ajustes entram nas contas como se fossem receita ou gasto; se foram lançados só para fechar com o banco, vale conferir o que faltou.":"";
+  const t3=saldosTres();
+  const diasPass=h.slice(0,7)===mes?Number(h.slice(8)):new Date(Y,M,0).getDate();
+  const gastosMes=doMes.filter(i=>i.tipo==="out");
+  const catg=(a)=>{const o={};a.forEach(i=>o[i.cat||"Outros"]=(o[i.cat||"Outros"]||0)+i.valor);return Object.entries(o).sort((x,y)=>y[1]-x[1])};
+  const ps=Object.keys(CATS).length;
+  // guia geral
+  if(!/saldo|gast|despesa|media|categoria|livre|por dia|posso gastar|outros? banco|picpay|total|receita|sobrou|anteriores|resultado|bate|diferen|banco/.test(q)||/devo (olhar|ver)|o que (olhar|ver)|como (ler|usar|interpretar)|painel/.test(q)){
+    const cats=catg(gastosMes),maior=cats[0];
+    return "O que olhar no Painel ("+nomeMes+"):\n"
+    +"1. Saldo do mês: "+brl(rec-gas)+". É o que entrou menos o que saiu neste mês. Comece por ele: se estiver negativo, você gastou mais do que recebeu.\n"
+    +"2. Gastos: "+brl(gas)+". A seta mostra se subiu (▲) ou desceu (▼) contra o mês anterior.\n"
+    +"3. Média por dia: "+brl(gas/Math.max(1,diasPass))+" ("+diasPass+" dia(s)). Serve para ver o ritmo: multiplique pelos dias do mês para estimar o fechamento.\n"
+    +"4. Maior categoria: "+(maior?maior[0]+" ("+brl(maior[1])+")":"nenhuma ainda")+". É onde mais vale economizar.\n"
+    +"5. Últimos 6 meses: barras verdes (receitas) devem passar das vermelhas (gastos). Passe o dedo para ver os valores.\n"
+    +"6. Por categoria, forma de pagamento e por dia: mostram onde e quando o dinheiro saiu. Dias com barra alta merecem uma olhada nos Maiores gastos.\n"
+    +"Na tela inicial, veja também os três saldos: PicPay "+brl(t3.pp)+", outros bancos "+brl(t3.ou)+" e total "+brl(t3.tot)+".\n"
+    +"Pode me perguntar \"por que\" de qualquer número, por exemplo: \"por que meu saldo é esse?\"";
+  }
+  // outros bancos
+  if(/outros? banco/.test(q)){
+    const tr=it.filter(i=>i.tipo==="tr"&&i.data<=h),ent=S_(tr.filter(i=>i.sentido==="in"),"tr"),sai=S_(tr.filter(i=>i.sentido==="out"),"tr");
+    return "Saldo de outros bancos: "+brl(t3.ou)+".\nConta: saldo inicial de outros bancos ("+brl(PREFS.saldoOutIni||0)+") − o que veio de lá para o PicPay ("+brl(ent)+") + o que você mandou do PicPay para lá ("+brl(sai)+").\n"
+    +((PREFS.saldoOutIni||0)===0&&t3.ou<0?"Está negativo porque o saldo inicial de outros bancos está em R$ 0,00. Em Configurações, informe quanto você tinha nessas contas antes do primeiro lançamento e o número se ajusta.":"O Saldo total ("+brl(t3.tot)+") não muda com essas transferências, porque o dinheiro só trocou de conta.");
+  }
+  // não bate com o banco
+  if(/bate|diferen|banco/.test(q)&&!/outros? banco/.test(q)){
+    return "O saldo do PicPay no app é "+brl(t3.pp)+": saldo inicial ("+brl(PREFS.saldoIni||0)+") + todas as receitas, − todos os gastos, ± transferências com outros bancos.\nSe estiver diferente do app do banco: 1) confira se o saldo inicial em Configurações está certo; 2) veja se há lançamentos duplicados ou faltando na lista; 3) use \"Conferir com o banco\" na tela inicial, que mostra a diferença exata.\nSe a sincronização falhar, o aviso aparece no topo da tela."+notaAj;
+  }
+  // por dia / livre
+  if(/por dia|livre|posso gastar/.test(q)&&!/media/.test(q)){
+    const c=contaPorDia();
+    return "\"Quanto posso gastar hoje\" é uma conta simples:\n• Saldo "+(PREFS.acumula?"atual":"do mês")+": "+brl(c.sal)+"\n• − Contas fixas ainda pendentes ("+c.nFx+"): "+brl(c.fx)+"\n• = Livre até o fim do mês: "+brl(c.livre)+"\n• ÷ "+c.dias+" dia(s) restantes (contando hoje) = "+brl(Math.floor(Math.max(0,c.dia)*100)/100)+" por dia.\nSe o saldo ou as contas fixas mudarem, o valor muda junto."+(c.livre<0?"\nComo o livre está negativo, os gastos e contas fixas passam do saldo.":"");
+  }
+  // média
+  if(/media/.test(q)){
+    return "Média por dia = gastos do mês ÷ dias considerados.\n"+brl(gas)+" ÷ "+diasPass+" dia(s) = "+brl(gas/Math.max(1,diasPass))+".\n"+(h.slice(0,7)===mes?"Como o mês ainda não acabou, contam só os dias até hoje.":"Como o mês já acabou, contam todos os dias dele.");
+  }
+  // categoria
+  if(/categoria/.test(q)){
+    const c=catg(gastosMes);if(!c.length)return "Ainda não há gastos em "+nomeMes+".";
+    const [n,v]=c[0],itensC=gastosMes.filter(i=>(i.cat||"Outros")===n).sort((a,b)=>b.valor-a.valor);
+    return "A maior categoria é "+n+": "+brl(v)+" ("+Math.round(v/gas*100)+"% dos gastos), somando "+itensC.length+" lançamento(s).\nOs maiores: "+itensC.slice(0,3).map(i=>i.desc+" "+brl(i.valor)).join("; ")+".";
+  }
+  // receitas
+  if(/receita/.test(q)){
+    const a=doMes.filter(i=>i.tipo==="in").sort((x,y)=>y.valor-x.valor);
+    return "Receitas de "+nomeMes+": "+brl(rec)+", em "+a.length+" lançamento(s).\n"+a.slice(0,5).map(i=>"• "+i.data.slice(8)+"/"+i.data.slice(5,7)+" "+i.desc+" — "+brl(i.valor)).join("\n")+"\nTransferências entre suas contas não entram aqui."+notaAj;
+  }
+  // gastos
+  if(/gast|despesa/.test(q)&&!/saldo/.test(q)){
+    const pm=M===1?(Y-1)+"-12":Y+"-"+String(M-1).padStart(2,"0"),ga=it.filter(i=>i.data.slice(0,7)===pm&&i.tipo==="out"),g0=ga.reduce((x,i)=>x+i.valor,0);
+    const c=catg(gastosMes),ca=Object.fromEntries(catg(ga));
+    const subiu=c.map(([n,v])=>[n,v-(ca[n]||0)]).sort((x,y)=>y[1]-x[1]).filter(x=>x[1]>0).slice(0,2);
+    const top=gastosMes.slice().sort((a,b)=>b.valor-a.valor).slice(0,3);
+    return "Gastos de "+nomeMes+": "+brl(gas)+", em "+gastosMes.length+" lançamento(s) de saída.\n"+(c.length?"Principais categorias: "+c.slice(0,3).map(([n,v])=>n+" "+brl(v)).join(", ")+".\n":"")
+    +(g0>0?"Mês anterior: "+brl(g0)+" ("+(gas>=g0?"▲ "+Math.round((gas-g0)/g0*100)+"% a mais":"▼ "+Math.round((g0-gas)/g0*100)+"% a menos")+")."+(subiu.length&&gas>g0?" O que mais subiu: "+subiu.map(([n,v])=>n+" +"+brl(v)).join(", ")+".":"")+"\n":"Não há gastos no mês anterior para comparar.\n")
+    +(top.length?"Maiores gastos: "+top.map(i=>i.desc+" "+brl(i.valor)).join("; ")+".":"")+"\nTransferências entre suas contas não contam como gasto."+notaAj;
+  }
+  // saldo do mês / resultado
+  if(/saldo do mes|resultado/.test(q)){
+    return "Saldo do mês de "+nomeMes+" = receitas − gastos = "+brl(rec)+" − "+brl(gas)+" = "+brl(rec-gas)+".\nTransferências entre suas contas ficam de fora, porque não são receita nem gasto."+notaAj;
+  }
+  // saldo atual / sobrou / picpay / total
+  const mesAnt=PREFS.acumula;
+  const iniFmt=brl(PREFS.saldoIni||0);
+  let r="Seu saldo no PicPay na tela é "+brl(mesAnt?ant+rec-gas+trMes:rec-gas+trMes)+" ("+nomeMes+"). A conta é:\n";
+  if(mesAnt){
+    const a2=antes;
+    r+="• Saldo inicial no PicPay: "+iniFmt+"\n• Meses anteriores: receitas "+brl(S_(a2,"in"))+", gastos "+brl(S_(a2,"out"))+", transferências líquidas "+brl(a2.reduce((x,i)=>x+(i.tipo==="tr"?VALS(i):0),0))+" → \"Sobrou dos meses anteriores\": "+brl(ant)+"\n";
+  }else r+="• Você escolheu não somar os meses anteriores, então conta só este mês.\n";
+  r+="• Neste mês: receitas "+brl(rec)+", gastos "+brl(gas)+", transferências líquidas "+brl(trMes)+"\n• Resultado: "+brl(mesAnt?ant+rec-gas+trMes:rec-gas+trMes)+"\n";
+  r+="As transferências líquidas são o que chegou de outros bancos menos o que saiu do PicPay para eles; elas mexem no saldo do PicPay, mas o Saldo total ("+brl(t3.tot)+") não muda.";
+  return r+notaAj;
+}
 function agenteLocal(raw){
-  const q=nz(raw),h=today(),P=agPeriodo(q);
-  const itens=S.items.filter(i=>!/ajuste de saldo/i.test(i.desc||""));
+  const q=nz(raw),h=today();
+  if(/por ?que|porque|de onde vem|como (foi|e) calculad|o que (significa|quer dizer)|explica|o que (devo|eu devo|preciso|tenho que) (olhar|ver|analisar)|como (ler|usar|interpretar)|nao bate|diferenca|numero/.test(q)){try{return agExplica(q)}catch(e){return "Não consegui explicar isso agora."}}
+  const P=agPeriodo(q);
+  const itens=S.items;
   const no=(a,P)=>a.filter(i=>i.data>=P.ini&&i.data<=P.fim);
   const cats=Object.keys(CATS).filter(c=>q.includes(nz(c)));
   const lojas=[...new Set(itens.map(i=>i.desc).filter(d=>d&&nz(d).length>=3))].filter(d=>q.includes(nz(d))).sort((a,b)=>b.length-a.length).slice(0,1);
@@ -915,7 +1001,7 @@ async function gPergunta(q){
   gMsg(t,"a");
 }
 $("gForm").onsubmit=e=>{e.preventDefault();gPergunta($("gQ").value)};
-$("gSug").innerHTML=["Qual meu saldo?","Quanto gastei este mês?","Onde gastei mais?","Maiores gastos do mês","Comparar com o mês passado","Como vai fechar o mês?","Transferências entre minhas contas"].map(t=>`<button type="button" class="ghost">${t}</button>`).join("");
+$("gSug").innerHTML=["O que devo olhar no painel?","Por que meu saldo é esse?","Por que gastei esse valor?","Qual meu saldo?","Quanto gastei este mês?","Onde gastei mais?","Maiores gastos do mês","Comparar com o mês passado","Como vai fechar o mês?","Transferências entre minhas contas"].map(t=>`<button type="button" class="ghost">${t}</button>`).join("");
 $("gSug").querySelectorAll("button").forEach(b=>b.onclick=()=>gPergunta(b.textContent));
 gMsg("Oi! Sou o agente do Open Finance. Pergunte sobre seus gastos, saldos e transferências.","a");
 
