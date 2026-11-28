@@ -1,5 +1,6 @@
-// Agente do Open Finance: responde perguntas sobre as contas e os gastos do usuário usando Claude.
-// Precisa do segredo ANTHROPIC_API_KEY (criado pelo usuário no painel do Supabase).
+// Fin com IA (Google Gemini): responde perguntas livres sobre as contas do usuário.
+// Só recebe totais (saldos, meses, categorias): nenhum nome de loja ou de pessoa sai do servidor.
+// Precisa do segredo GEMINI_API_KEY (criado pelo usuário no painel do Supabase).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -13,15 +14,15 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await admin.auth.getUser(jwt);
     if (!u?.user) return json({ erro: "não autorizado" }, 401);
-    const chave = Deno.env.get("ANTHROPIC_API_KEY");
+    const chave = Deno.env.get("GEMINI_API_KEY");
     if (!chave) return json({ erro: "sem_chave" });
     const body = await req.json().catch(() => ({}));
-    const pergunta = String(body.pergunta || "").slice(0, 1000);
+    const pergunta = String(body.pergunta || "").slice(0, 600);
     if (!pergunta) return json({ erro: "pergunta vazia" }, 400);
-    const hist = Array.isArray(body.historico) ? body.historico.slice(-8) : [];
+    const hist = Array.isArray(body.historico) ? body.historico.slice(-6) : [];
 
     const uid = u.user.id;
-    const { data: L } = await admin.from("lancamentos").select("tipo,descricao,valor,data,categoria,pagamento,extra").eq("user_id", uid).order("data", { ascending: false }).limit(2000);
+    const { data: L } = await admin.from("lancamentos").select("tipo,valor,data,categoria,pagamento,extra").eq("user_id", uid).order("data", { ascending: false }).limit(3000);
     const { data: cfg } = await admin.from("docs").select("data").eq("user_id", uid).eq("id", "config").maybeSingle();
     const prefs = cfg?.data?.listas?.prefs || {};
     const saldoIni = Number(prefs.saldoIni) || 0, saldoOutIni = Number(prefs.saldoOutIni) || 0;
@@ -31,26 +32,33 @@ Deno.serve(async (req) => {
     const picpay = r2(saldoIni + itens.reduce((s: number, l: any) => s + sinal(l), 0));
     const netTr = itens.filter((l: any) => l.tipo === "tr").reduce((s: number, l: any) => s + sinal(l), 0);
     const outros = r2(saldoOutIni - netTr);
-    const meses: Record<string, { entradas: number; saidas: number; porCategoria: Record<string, number> }> = {};
+    const meses: Record<string, any> = {};
     for (const l of itens) {
       const m = l.data.slice(0, 7);
-      meses[m] ||= { entradas: 0, saidas: 0, porCategoria: {} };
+      meses[m] ||= { entradas: 0, saidas: 0, saidas_por_categoria: {}, saidas_por_pagamento: {} };
       if (l.tipo === "in") meses[m].entradas = r2(meses[m].entradas + Number(l.valor));
-      if (l.tipo === "out") { meses[m].saidas = r2(meses[m].saidas + Number(l.valor)); meses[m].porCategoria[l.categoria || "Outros"] = r2((meses[m].porCategoria[l.categoria || "Outros"] || 0) + Number(l.valor)); }
+      if (l.tipo === "out") {
+        const c = l.categoria || "Outros", p = l.pagamento || "Outros";
+        meses[m].saidas = r2(meses[m].saidas + Number(l.valor));
+        meses[m].saidas_por_categoria[c] = r2((meses[m].saidas_por_categoria[c] || 0) + Number(l.valor));
+        meses[m].saidas_por_pagamento[p] = r2((meses[m].saidas_por_pagamento[p] || 0) + Number(l.valor));
+      }
     }
-    const recentes = itens.slice(0, 80).map((l: any) => `${l.data} ${l.tipo === "in" ? "+" : l.tipo === "out" ? "-" : "⇄"}${l.valor} ${l.descricao} [${l.categoria || ""}${l.pagamento ? " / " + l.pagamento : ""}]`);
-    const contexto = JSON.stringify({ hoje, saldo_picpay: picpay, saldo_outros_bancos: outros, saldo_total: r2(picpay + outros), meses, ultimos_lancamentos: recentes });
-
-    const sistema = `Você é o assistente do Open Finance, um app pessoal de controle de gastos e contas bancárias. Responda sempre em português do Brasil, de forma curta e direta, com valores em reais (R$ 1.234,56). Use SOMENTE os dados abaixo; se a resposta não estiver neles, diga que não tem essa informação. Transferências entre contas do próprio usuário (categoria "Outros bancos") não são gasto nem receita. Não dê recomendação de investimento nem de compra de produtos financeiros; explique números e ajude a organizar o orçamento. Dados do usuário (JSON): ${contexto}`;
-    const messages = [...hist.filter((m: any) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 2000) })), { role: "user", content: pergunta }];
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
+    const contexto = JSON.stringify({ hoje, saldo_picpay: picpay, saldo_outros_bancos: outros, saldo_total: r2(picpay + outros), meses });
+    const sistema = `Você é o Fin, assistente do app Open Finance (controle de gastos e contas). Responda em português do Brasil, de forma curta, simpática e direta, com valores em reais (R$ 1.234,56). Use SOMENTE os dados abaixo; se a resposta não estiver neles, diga que não tem essa informação. Transferências entre contas do próprio usuário não são gasto nem receita. Não recomende investimentos nem produtos financeiros; ajude a entender números e organizar o orçamento. Dados (JSON): ${contexto}`;
+    const contents = [
+      ...hist.filter((m: any) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content.slice(0, 1500) }] })),
+      { role: "user", parts: [{ text: pergunta }] },
+    ];
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": chave, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 700, system: sistema, messages }),
+      headers: { "content-type": "application/json", "x-goog-api-key": chave },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents, generationConfig: { maxOutputTokens: 600, temperature: 0.3 } }),
     });
     const j = await r.json();
     if (!r.ok) return json({ erro: "ia", detalhe: String(j?.error?.message || r.status).slice(0, 200) });
-    return json({ resposta: (j.content || []).map((c: any) => c.text || "").join("").trim() });
+    const texto = (j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").trim();
+    return json({ resposta: texto || "Não consegui responder agora." });
   } catch (e) {
     return json({ erro: String((e as Error).message || e).slice(0, 200) }, 500);
   }

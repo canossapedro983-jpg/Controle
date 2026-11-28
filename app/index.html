@@ -1003,9 +1003,23 @@ function agenteLocal(raw){
 }
 async function gPergunta(q){
   q=String(q||"").trim();if(!q)return;
-  gMsg(q,"u");$("gQ").value="";{const f=$("fin");f.classList.add("pensa");$("gBalao").textContent="Calculando…";setTimeout(()=>{f.classList.remove("pensa");$("gBalao").textContent="Pronto! Quer saber mais alguma coisa?"},700)}
+  gMsg(q,"u");$("gQ").value="";
+  const f=$("fin");f.classList.add("pensa");$("gBalao").textContent="Calculando…";
   let t;try{t=agenteLocal(q)}catch(e){t="Não consegui calcular isso agora."}
-  gMsg(t,"a");
+  const entendeu=!/^Não entendi essa pergunta/.test(t);
+  if(!entendeu){
+    // pergunta livre: tenta a IA (Gemini), só com totais, se estiver online e logado
+    const w=gMsg("Pensando…","a");w.style.color="var(--muted)";
+    try{
+      const sb=typeof SB!=="undefined"?SB:null;
+      if(!sb||OFFLINE)throw 0;
+      const {data:{session}}=await sb.auth.getSession();if(!session)throw 0;
+      const r=await fetch(SB_URL+"/functions/v1/agente",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({pergunta:q,historico:GH.slice(-6)})});
+      const j=await r.json();if(j.erro||!j.resposta)throw 0;
+      w.textContent=j.resposta;w.style.color="";GH.push({role:"user",content:q},{role:"assistant",content:j.resposta});
+    }catch(e){w.textContent=t;w.style.color=""}
+  }else{gMsg(t,"a");GH.push({role:"user",content:q},{role:"assistant",content:t})}
+  f.classList.remove("pensa");$("gBalao").textContent="Pronto! Quer saber mais alguma coisa?";$("gLog").scrollTop=1e9;
 }
 $("gForm").onsubmit=e=>{e.preventDefault();gPergunta($("gQ").value)};
 $("gSug").innerHTML=["O que devo olhar no painel?","Por que meu saldo é esse?","Por que gastei esse valor?","Qual meu saldo?","Quanto gastei este mês?","Onde gastei mais?","Maiores gastos do mês","Comparar com o mês passado","Como vai fechar o mês?","Transferências entre minhas contas"].map(t=>`<button type="button" class="ghost">${t}</button>`).join("");
