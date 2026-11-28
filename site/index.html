@@ -1078,15 +1078,15 @@ async function gPergunta(q){
   if(entendeu)await new Promise(r=>setTimeout(r,900));
   if(!entendeu){
     // pergunta livre: tenta a IA (Gemini), só com totais, se estiver online e logado
-    const w=gMsg("","a");w.innerHTML='Pensando<span class="pdots"></span>';w.style.color="var(--muted)";
+    let motivo="";const w=gMsg("","a");w.innerHTML='Pensando<span class="pdots"></span>';w.style.color="var(--muted)";
     try{
       const sb=window._SB||null;
       if(!sb||OFFLINE)throw 0;
       const {data:{session}}=await sb.auth.getSession();if(!session)throw 0;
       const r=await fetch(SB_URL+"/functions/v1/agente",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({pergunta:q,historico:GH.slice(-6)})});
-      const j=await r.json();if(j.erro||!j.resposta)throw 0;
+      const j=await r.json();if(j.erro||!j.resposta){motivo=j.erro==="sem_chave"?"a chave GEMINI_API_KEY não foi encontrada no Supabase":("a IA respondeu com erro: "+(j.detalhe||j.erro||"sem resposta"));throw 0}
       w.textContent=j.resposta;w.style.color="";GH.push({role:"user",content:q},{role:"assistant",content:j.resposta});
-    }catch(e){await new Promise(r=>setTimeout(r,1100));w.textContent=t;w.style.color=""}
+    }catch(e){await new Promise(r=>setTimeout(r,1100));w.textContent=t+(motivo?"\n\n(IA indisponível: "+motivo+")":"");w.style.color=""}
   }else{gMsg(t,"a");GH.push({role:"user",content:q},{role:"assistant",content:t})}
   f.classList.remove("pensa");$("gBalao").textContent="Pronto! Quer saber mais alguma coisa?";$("gLog").scrollTop=1e9;
 }
