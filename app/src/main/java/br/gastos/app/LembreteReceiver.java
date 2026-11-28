@@ -25,7 +25,7 @@ public class LembreteReceiver extends BroadcastReceiver {
     abrir.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     PendingIntent pi = PendingIntent.getActivity(ctx, 1, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, CANAL) : new Notification.Builder(ctx);
-    b.setSmallIcon(R.mipmap.ic_launcher).setContentTitle("Controle de gastos")
+    b.setSmallIcon(R.mipmap.ic_launcher).setContentTitle("Open Finance")
       .setContentText(pend > 0 ? pend + " transação(ões) esperando na aba Aprovar." : "Hora de conferir seus gastos de hoje.")
       .setContentIntent(pi).setAutoCancel(true);
     nm.notify(77, b.build());

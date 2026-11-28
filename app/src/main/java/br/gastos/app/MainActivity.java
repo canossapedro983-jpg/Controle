@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
       runOnUiThread(() -> {
         try {
           android.hardware.biometrics.BiometricPrompt.Builder b = new android.hardware.biometrics.BiometricPrompt.Builder(MainActivity.this)
-            .setTitle("Controle de gastos").setSubtitle("Desbloqueie para ver seus gastos");
+            .setTitle("Open Finance").setSubtitle("Desbloqueie para ver seus gastos");
           b.setNegativeButton("Usar PIN", getMainExecutor(), (d, w) -> responderBio(false));
           b.build().authenticate(new android.os.CancellationSignal(), getMainExecutor(), new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
             @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { responderBio(true); }

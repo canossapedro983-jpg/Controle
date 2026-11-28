@@ -9,7 +9,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class NotifService extends NotificationListenerService {
-  static final String TESTE = "Teste Controle de gastos";
+  static final String TESTE = "Teste Open Finance";
 
   @Override public void onListenerConnected() {
     diagEvento("Leitor conectado");
