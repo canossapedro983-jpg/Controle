@@ -732,7 +732,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
   <button class="bn dk" type="button" data-ir="P" data-pv="res" id="bnPR"><span>Resumo</span></button>
   <button class="bn dk" type="button" data-ir="P" data-pv="dash" id="bnPD"><span>Dashboard Principal</span></button>
   <button class="bn" type="button" data-ir="L" id="bnL"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="mb">Início</span><span class="dkt">Lançamentos</span></button>
-  <button class="bn" type="button" data-ir="R" id="bnR"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="mb">Resumo</span><span class="dkt">Mensal</span></button>
+  <button class="bn" type="button" data-ir="P" data-pv="res" id="bnR"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="mb">Resumo</span><span class="dkt">Mensal</span></button>
   <button class="fab" type="button" id="fab" aria-label="Novo lançamento (segure para receita)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="bn" id="lupa" type="button" aria-label="Buscar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Buscar</span></button>
   <button class="bn" type="button" data-ir="M" id="bnM"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span>Mais</span><i id="maisBadge" class="nb" hidden></i></button>
@@ -2185,9 +2185,9 @@ if(OFFLINE){msgFila();$("online").onclick=()=>AND.irOnline()}
     const map={L:"bnL",R:"bnR",B:"lupa",M:"bnM"};
     ["bnL","bnR","lupa","bnM"].forEach(id=>$(id).removeAttribute("aria-current"));
     ["bnPR","bnPD"].forEach(id=>$(id).removeAttribute("aria-current"));
-    if(x==="P"){const pd=$("pDash")&&!$("pDash").hidden;$(pd?"bnPD":"bnPR").setAttribute("aria-current","page")}
+    if(x==="P"){const pd=$("pDash")&&!$("pDash").hidden;if(matchMedia("(min-width:900px)").matches)$(pd?"bnPD":"bnPR").setAttribute("aria-current","page");else $("bnR").setAttribute("aria-current","page")}
     else{const alvo=(matchMedia("(min-width:900px)").matches?"bnM":map[x])||"bnM";$(alvo).setAttribute("aria-current","page")}
-    $("bnR").hidden=$("tabR").hidden;$("lupa").hidden=$("tabB").hidden;
+    $("bnR").hidden=$("tabP").hidden;$("lupa").hidden=$("tabB").hidden;
   }
   const _aba=aba;aba=function(x){_aba(x);navSync()};
   const _tm=telasMenu;telasMenu=function(){_tm();navSync()};
