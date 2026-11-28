@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Controle de gastos</title>
-<meta name="theme-color" content="#3B2A8C">
+<title>Open Finance</title>
+<meta name="theme-color" content="#0A0A0A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* Design system: .markdown-html/design-system.json (roxo #3B2A8C + creme #E8DFB2, Inter, minimal) */
-  --bg:#3B2A8C;--surface:#4431A3;--ink:#F7F7F2;--muted:#C9BFF0;--line:#4E38BB;
-  --in:#7BE3A8;--out:#FF9B91;--accent:#E8DFB2;--accent-ink:#241A5C;--warn:#FFD27A;
-  --track:#412E9B;--on-color:#241A5C;color-scheme:dark;
+  /* Open Finance: preto, cinza e branco; verde, amarelo e vermelho só para status */
+  --bg:#0A0A0A;--surface:#1A1A1A;--ink:#FFFFFF;--muted:#A0A0A0;--line:#2E2E2E;
+  --in:#22C55E;--out:#EF4444;--accent:#FFFFFF;--accent-ink:#0A0A0A;--warn:#EAB308;
+  --track:#2A2A2A;--on-color:#0A0A0A;color-scheme:dark;
   --display:"Inter","Segoe UI",system-ui,sans-serif;
   --body:"Inter","Segoe UI",system-ui,sans-serif;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.045;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 html{font-size:16px;scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.5 var(--body)}
@@ -119,7 +120,7 @@ html.privado .saldo,html.privado .semN b,html.privado .v,html.privado .kpi b,htm
 .sw span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:var(--muted);transition:transform .15s ease-out}
 .sw input:checked+span{background:var(--in)}.sw input:checked+span:before{transform:translateX(22px);background:var(--on-color)}
 .sw input:focus-visible+span{outline:3px solid var(--in);outline-offset:2px}
-html.claro:root{--bg:#F4F2FA;--surface:#FFFFFF;--ink:#1E1546;--muted:#5E5785;--line:#E2DEF2;--in:#127A47;--out:#C0362C;--accent:#3B2A8C;--accent-ink:#FFFFFF;--warn:#8A5A00;--track:#EAE6F7;--on-color:#FFFFFF;color-scheme:light}
+html.claro:root{--bg:#F4F4F4;--surface:#FFFFFF;--ink:#0A0A0A;--muted:#6B6B6B;--line:#DCDCDC;--in:#16A34A;--out:#DC2626;--accent:#0A0A0A;--accent-ink:#FFFFFF;--warn:#CA8A04;--track:#E6E6E6;--on-color:#FFFFFF;color-scheme:light}
 .money{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .sugs{overscroll-behavior:contain;touch-action:pan-y;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-height:222px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sugs li{padding:0 14px;min-height:44px;border-top:1px solid var(--line);cursor:pointer;gap:0}
@@ -357,7 +358,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
 <div id="trava" hidden style="position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:16px">
   <div style="width:100%;max-width:320px;text-align:center">
     <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--in)"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-    <h2 style="margin:12px 0 4px">Controle de gastos</h2><p class="meta" id="trMsg" style="margin:0 0 16px">Digite seu PIN</p>
+    <h2 style="margin:12px 0 4px">Open Finance</h2><p class="meta" id="trMsg" style="margin:0 0 16px">Digite seu PIN</p>
     <div id="trPontos" style="display:flex;gap:12px;justify-content:center;margin-bottom:20px"></div>
     <div id="trTecl" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"></div>
     <button class="ghost" id="trBio" type="button" hidden style="margin-top:16px;min-height:44px;width:100%">Usar digital</button>
@@ -366,7 +367,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
 </div>
 <div id="login" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto">
   <div class="panel" style="width:100%;max-width:380px">
-    <h2 style="font-size:1.4rem">Controle de gastos</h2>
+    <h2 style="font-size:1.4rem">Open Finance</h2>
     <p class="meta" style="margin:0 0 16px">Entre para ver seus lançamentos em qualquer aparelho.</p>
     <label for="lgEmail">E-mail</label><input id="lgEmail" type="email" autocomplete="email" inputmode="email">
     <div style="margin-top:12px"><label for="lgSenha">Senha</label><input id="lgSenha" type="password" autocomplete="current-password"></div>
@@ -380,7 +381,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
   <header class="barra" id="topo">
     <div class="barra1">
       <button class="home" id="home" type="button" aria-label="Voltar ao menu" data-tip="Abrir menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <div class="tit"><span class="kicker">Controle de gastos</span><h2 id="topoT">Lançamentos</h2><small id="sync">Salvo só neste aparelho</small></div>
+      <div class="tit"><span class="kicker">Open Finance</span><h2 id="topoT">Lançamentos</h2><small id="sync">Salvo só neste aparelho</small></div>
       <button class="home" id="olho" type="button" aria-label="Esconder valores" data-tip="Esconder valores" aria-pressed="false"></button><button class="home" id="gear" type="button" aria-label="Abrir configurações" data-tip="Abrir configurações"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
     <div class="mesnav">
@@ -398,10 +399,19 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
     <button id="tabF" type="button"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h3"/></svg><b>Contas fixas</b><small>Aluguel, luz, assinaturas</small></button>
     <button id="tabI" type="button"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><b>Investimentos</b><small>Cofrinho, caixinha, poupança</small></button>
     <button id="tabE" type="button"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><b>Listas</b><small>Categorias e sugestões</small></button>
+    <button id="tabG" type="button"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><b>Agente</b><small>Tire dúvidas sobre suas contas</small></button>
     <button id="tabB" type="button"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><b>Buscar</b><small>Ache qualquer lançamento</small></button>
     <button id="tabX" type="button"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><b>Relatório</b><small>Mês em HTML ou PDF</small></button>
     <button id="tabC" type="button"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><b>Configurações</b><small>Preferências, conta e backup</small></button>
   </nav>
+  <div id="vG" hidden>
+    <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+      <p class="meta" style="margin:0">Pergunte sobre seus gastos, saldos e transferências. O agente usa só os dados do seu app.</p>
+      <div id="gLog" role="log" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:52vh;overflow-y:auto"></div>
+      <div id="gSug" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      <form id="gForm" style="display:flex;gap:8px"><input id="gQ" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: quanto gastei em alimentação este mês?" aria-label="Pergunta ao agente"><button class="btn" id="gEnv" type="submit" style="width:auto;margin:0;padding:0 18px">Enviar</button></form>
+    </div>
+  </div>
   <div id="vB" hidden>
     <section class="panel">
       <label for="bQ">Buscar por estabelecimento, descrição, categoria, valor ou data</label>
@@ -490,12 +500,12 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
       <label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 12px;margin:0;cursor:pointer;color:var(--muted)">Importar backup<input id="bkImp" type="file" accept=".json,application/json" style="display:none"></label></div>
       <p class="meta" id="bkMsg" role="status"></p>
       <div id="contaBox" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><small id="contaEmail" style="color:var(--muted)"></small> <button class="ghost" id="sair" type="button">Sair da conta</button></div></section>
-    <p class="meta" style="text-align:center;margin-top:16px">Controle de gastos</p>
+    <p class="meta" style="text-align:center;margin-top:16px">Open Finance</p>
   </div>
   <div id="vA" hidden>
     <section class="panel" id="aPerm" hidden style="margin-bottom:16px;border-top:4px solid var(--warn)">
       <h2>Ativar leitura das notificações</h2>
-      <p class="meta" style="margin:0 0 12px">Para as compras do PicPay e os Pix do Gmail aparecerem aqui sozinhos, permita que o Controle de gastos leia as notificações. Na tela que abrir, ative "Controle de gastos".</p>
+      <p class="meta" style="margin:0 0 12px">Para as compras do PicPay e os Pix do Gmail aparecerem aqui sozinhos, permita que o Open Finance leia as notificações. Na tela que abrir, ative "Open Finance".</p>
       <button class="btn" id="aAtivar" type="button" style="margin:0">Abrir configuração</button>
     </section>
     <section class="panel"><h2>Aprovar transações</h2><p class="meta" style="margin:-6px 0 12px">Compras avisadas pelo PicPay e Pix que chegam no Gmail. Confira, ajuste se precisar e confirme para virar lançamento.</p><div id="aFerr" hidden style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="ghost" id="aAtual" type="button">Atualizar</button><button class="ghost" id="aRecon" type="button">Reconectar leitor</button><button class="ghost" id="aAut" type="button">Autorizar notificações</button></div><div id="aBat" hidden style="border:1px solid var(--warn);border-radius:12px;padding:12px;margin-bottom:12px"><b>As compras estão demorando para aparecer?</b><p class="meta" style="margin:4px 0 10px">O Android pausa o app para economizar bateria e a leitura atrasa. Libere o app para funcionar em segundo plano.</p><button class="ghost" id="aBatBtn" type="button">Liberar uso em segundo plano</button></div><p class="meta" id="aFMsg" role="status" style="margin:-4px 0 8px"></p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><button class="ghost" id="gBusca" type="button" style="min-height:40px">Buscar Pix no Gmail</button><small id="gMsg" style="color:var(--muted)"></small></div><div id="aLista"></div></section>
@@ -784,17 +794,56 @@ function lanca(tp){
 $("add").onclick=()=>lanca(window._fTipo==="tr"?"tr":"out");$("addR").onclick=()=>lanca("in");
 ["mes","fcat","fpag","ftipo"].forEach(i=>$(i).onchange=render);
 
-const NOMES={L:"Lançamentos",R:"Resumo",P:"Painel",A:"Aprovar",E:"Listas",C:"Configurações",B:"Buscar",X:"Relatório",F:"Contas fixas",I:"Investimentos"};
+const NOMES={G:"Agente",L:"Lançamentos",R:"Resumo",P:"Painel",A:"Aprovar",E:"Listas",C:"Configurações",B:"Buscar",X:"Relatório",F:"Contas fixas",I:"Investimentos"};
 function aba(x){
   const menu=x==="M"||!NOMES[x];
   $("menu").hidden=!menu;$("home").hidden=menu;if(menu)$("topoT").textContent="Mais";
-  ["L","R","P","A","E","C","B","X","F","I"].forEach(k=>$("v"+k).hidden=menu||k!==x);$("gear").hidden=x==="C";$("lupa").hidden=x==="B";if(x==="B"){busca();setTimeout(()=>$("bQ").focus(),50)}if(x==="X"&&!$("xMes").value)$("xMes").value=$("mes").value;
-  if(!menu){$("topoT").textContent=NOMES[x];if(x==="A")setTimeout(()=>atualizaAprovar());if(x==="E")editor();if(x==="C")telaConfig();if(x==="F")telaFixas();if(x==="I"){telaInvest();carregaSeries()}}
+  ["L","R","P","A","E","C","B","X","F","I","G"].forEach(k=>$("v"+k).hidden=menu||k!==x);$("gear").hidden=x==="C";$("lupa").hidden=x==="B";if(x==="B"){busca();setTimeout(()=>$("bQ").focus(),50)}if(x==="X"&&!$("xMes").value)$("xMes").value=$("mes").value;
+  if(!menu){$("topoT").textContent=NOMES[x];if(x==="A")setTimeout(()=>atualizaAprovar());if(x==="E")editor();if(x==="C")telaConfig();if(x==="F")telaFixas();if(x==="G")setTimeout(()=>$("gQ").focus(),50);if(x==="I"){telaInvest();carregaSeries()}}
   try{localStorage.setItem(KEY+"-aba",menu?"M":x)}catch(e){}
   window.scrollTo(0,0);
 }
 $("home").onclick=()=>aba("M");
-$("tabL").onclick=()=>aba("L");$("tabP").onclick=()=>aba("P");$("tabR").onclick=()=>aba("R");$("tabA").onclick=()=>aba("A");$("tabA").hidden=true;$("tabE").onclick=()=>aba("E");$("tabC").onclick=()=>aba("C");$("tabB").onclick=()=>aba("B");$("tabX").onclick=()=>aba("X");$("tabF").onclick=()=>aba("F");$("lupa").onclick=()=>aba("B");$("gear").onclick=()=>aba("C");
+$("tabL").onclick=()=>aba("L");$("tabP").onclick=()=>aba("P");$("tabR").onclick=()=>aba("R");$("tabA").onclick=()=>aba("A");$("tabA").hidden=true;$("tabE").onclick=()=>aba("E");$("tabC").onclick=()=>aba("C");$("tabB").onclick=()=>aba("B");$("tabG").onclick=()=>aba("G");$("tabX").onclick=()=>aba("X");$("tabF").onclick=()=>aba("F");$("lupa").onclick=()=>aba("B");$("gear").onclick=()=>aba("C");
+
+
+// ---- Agente (Claude) ----
+const GH=[];
+function gMsg(t,quem){const d=document.createElement("div");d.textContent=t;d.style.cssText="padding:10px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;line-height:1.45;"+(quem==="u"?"align-self:flex-end;background:var(--accent);color:var(--accent-ink)":"align-self:flex-start;background:var(--track);border:1px solid var(--line)");$("gLog").appendChild(d);$("gLog").scrollTop=1e9;return d}
+async function gPergunta(q){
+  q=String(q||"").trim();if(!q)return;
+  gMsg(q,"u");$("gQ").value="";$("gEnv").disabled=true;const w=gMsg("Pensando…","a");w.style.color="var(--muted)";
+  try{
+    const sb=typeof SB!=="undefined"?SB:null;
+    if(!sb||OFFLINE)throw new Error("O agente precisa de internet e de login.");
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session)throw new Error("Entre na sua conta para usar o agente.");
+    const r=await fetch(SB_URL+"/functions/v1/agente",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({pergunta:q,historico:GH})});
+    const j=await r.json();
+    if(j.erro==="sem_chave")throw new Error("O agente ainda não foi ativado: falta a chave da IA no servidor.");
+    if(j.erro)throw new Error("Não consegui responder agora. Tente de novo em instantes.");
+    w.textContent=j.resposta||"Sem resposta.";w.style.color="";GH.push({role:"user",content:q},{role:"assistant",content:w.textContent});
+  }catch(e){w.textContent=String(e.message||e);w.style.color="var(--out)"}
+  $("gEnv").disabled=false;$("gLog").scrollTop=1e9;
+}
+$("gForm").onsubmit=e=>{e.preventDefault();gPergunta($("gQ").value)};
+$("gSug").innerHTML=["Quanto gastei este mês?","Quais minhas 5 maiores despesas?","Qual meu saldo total?","Onde gastei mais no cartão?"].map(t=>`<button type="button" class="ghost">${t}</button>`).join("");
+$("gSug").querySelectorAll("button").forEach(b=>b.onclick=()=>gPergunta(b.textContent));
+gMsg("Oi! Sou o agente do Open Finance. Pergunte sobre seus gastos, saldos e transferências.","a");
+
+// ---- Gráficos interativos: toque ou passe o mouse para ver os valores ----
+(()=>{
+  const tip=document.createElement("div");tip.setAttribute("role","status");tip.style.cssText="position:fixed;z-index:60;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.9rem;box-shadow:0 8px 24px rgba(0,0,0,.35);display:none;max-width:70vw";document.body.appendChild(tip);
+  let cur=null;const off=()=>{tip.style.display="none";if(cur){cur.style.opacity="";cur=null}};
+  const alvo=e=>{const el=e.target.closest&&e.target.closest("svg *");return el&&el.querySelector(":scope>title")?el:null};
+  const mostra=(e)=>{const el=alvo(e);if(!el){off();return}
+    if(cur!==el){if(cur)cur.style.opacity="";cur=el;el.style.opacity=".75"}
+    tip.textContent=el.querySelector(":scope>title").textContent;tip.style.display="block";
+    const w=tip.offsetWidth,x=Math.min(Math.max(8,e.clientX-w/2),innerWidth-w-8);tip.style.left=x+"px";tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-14)+"px"};
+  document.addEventListener("pointermove",e=>{if(e.pointerType==="mouse")mostra(e)});
+  document.addEventListener("pointerdown",mostra);
+  document.addEventListener("scroll",off,{passive:true});
+})();
 
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -1406,7 +1455,7 @@ h1{font-size:22px;margin:0}h2{font-size:16px;margin:28px 0 8px;border-bottom:2px
 .in{color:#1B7F4F}.out{color:#C23B32}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #E1E8E3}th{background:#F3F6F4;font-size:12px;color:#5D6B64}td.n,th.n{text-align:right;white-space:nowrap}
 .pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.rod{color:#5D6B64;font-size:12px;margin-top:28px}@media print{body{padding:0}h2{break-after:avoid}tr{break-inside:avoid}}
 </style></head><body>
-<h1>Relatório de ${e(D.nome)}</h1><p class="sub">Controle de gastos · gerado em ${br(today())}/${today().slice(0,4)}</p>
+<h1>Relatório de ${e(D.nome)}</h1><p class="sub">Open Finance · gerado em ${br(today())}/${today().slice(0,4)}</p>
 <div class="k"><div><span>Receitas</span><b class="in">${brl(D.tr)}</b></div><div><span>Gastos</span><b class="out">${brl(D.tg)}</b></div><div><span>Resultado do mês</span><b class="${D.tr-D.tg<0?"out":"in"}">${brl(D.tr-D.tg)}</b></div>
 <div><span>Saldo no fim do mês</span><b>${brl(D.ant+D.tr-D.tg)}</b></div><div><span>Média de gasto por dia</span><b>${brl(D.media)}</b></div><div><span>Gastos vs mês anterior</span><b>${varr===null?"—":(varr>0?"+":"")+varr+"%"}</b></div></div>
 ${D.maior?`<p>Maior gasto: <b>${e(D.maior.desc)}</b> — ${brl(D.maior.valor)} em ${br(D.maior.data)}.</p>`:""}
@@ -1415,7 +1464,7 @@ ${D.maior?`<p>Maior gasto: <b>${e(D.maior.desc)}</b> — ${brl(D.maior.valor)} e
 <h2>Onde você mais comprou</h2><table><tr><th>Estabelecimento</th><th class="n">Compras</th><th class="n">Total</th><th class="n">%</th></tr>${linhas(D.lojas,D.tg,false)||'<tr><td colspan="4">—</td></tr>'}</table>
 <h2>Todos os lançamentos (${D.its.length})</h2><table><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Pagamento</th><th class="n">Valor</th></tr>
 ${D.its.map(i=>`<tr><td>${br(i.data)}</td><td>${e(i.desc)}</td><td>${e(i.tipo==="in"?"Receita":i.cat)}</td><td>${e(i.pag||"")}</td><td class="n ${i.tipo}">${SIN(i.tipo)} ${brl(i.valor)}</td></tr>`).join("")||'<tr><td colspan="5">Nenhum lançamento.</td></tr>'}</table>
-<p class="rod">Relatório gerado pelo app Controle de gastos.</p></body></html>`;
+<p class="rod">Relatório gerado pelo app Open Finance.</p></body></html>`;
 }
 function carregaJsPDF(){return new Promise((ok,err)=>{if(window.jspdf)return ok();const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";s.onload=ok;s.onerror=err;document.head.appendChild(s)})}
 async function pdfRelatorio(D){
@@ -1424,7 +1473,7 @@ async function pdfRelatorio(D){
   const txt=(t,x,yy,o)=>doc.text(String(t).normalize("NFC"),x,yy,o);
   const nova=()=>{doc.addPage();y=M};const garante=h=>{if(y+h>lim)nova()};
   doc.setFont("helvetica","bold");doc.setFontSize(18);txt("Relatório de "+D.nome,M,y+8);y+=26;
-  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(93,107,100);txt("Controle de gastos · gerado em "+br(today())+"/"+today().slice(0,4),M,y);y+=24;doc.setTextColor(22,36,29);
+  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(93,107,100);txt("Open Finance · gerado em "+br(today())+"/"+today().slice(0,4),M,y);y+=24;doc.setTextColor(22,36,29);
   const kp=[["Receitas",brl(D.tr),[27,127,79]],["Gastos",brl(D.tg),[194,59,50]],["Resultado do mês",brl(D.tr-D.tg),D.tr-D.tg<0?[194,59,50]:[27,127,79]],["Saldo no fim do mês",brl(D.ant+D.tr-D.tg),[22,36,29]],["Média de gasto/dia",brl(D.media),[22,36,29]],["Gastos vs mês anterior",D.tgAnt>0?(Math.round((D.tg-D.tgAnt)/D.tgAnt*100)>0?"+":"")+Math.round((D.tg-D.tgAnt)/D.tgAnt*100)+"%":"—",[22,36,29]]];
   const bw=(W-2*M-20)/3;kp.forEach(([a,b,c],k)=>{const x=M+(k%3)*(bw+10),yy=y+Math.floor(k/3)*52;doc.setDrawColor(214,222,217);doc.roundedRect(x,yy,bw,44,6,6);doc.setFontSize(9);doc.setTextColor(93,107,100);txt(a,x+10,yy+16);doc.setFontSize(13);doc.setFont("helvetica","bold");doc.setTextColor(...c);txt(b,x+10,yy+34);doc.setFont("helvetica","normal")});
   y+=112;doc.setTextColor(22,36,29);
@@ -1437,7 +1486,7 @@ async function pdfRelatorio(D){
   tabela("Por forma de pagamento",[["Forma",265],["Qtd.",60],["Total",110],["%",80]],D.pags.map(([n,o])=>[n,o.n,brl(o.v),pc(o.v,D.tg+D.tr)]),[1,2,3]);
   tabela("Onde você mais comprou",[["Estabelecimento",265],["Compras",60],["Total",110],["%",80]],D.lojas.map(([n,o])=>[n,o.n,brl(o.v),pc(o.v,D.tg)]),[1,2,3]);
   tabela("Todos os lançamentos ("+D.its.length+")",[["Data",50],["Descrição",190],["Categoria",95],["Pagamento",90],["Valor",90]],D.its.map(i=>[br(i.data),i.desc,i.tipo==="in"?"Receita":i.cat,i.pag||"",(i.tipo==="in"?"+ ":i.tipo==="tr"?"<> ":"- ")+brl(i.valor)]),[4]);
-  const n=doc.getNumberOfPages();for(let k=1;k<=n;k++){doc.setPage(k);doc.setFontSize(8);doc.setTextColor(93,107,100);txt("Controle de gastos · "+D.nome+" · página "+k+" de "+n,W/2,830,{align:"center"})}
+  const n=doc.getNumberOfPages();for(let k=1;k<=n;k++){doc.setPage(k);doc.setFontSize(8);doc.setTextColor(93,107,100);txt("Open Finance · "+D.nome+" · página "+k+" de "+n,W/2,830,{align:"center"})}
   return doc;
 }
 $("xVer").onclick=()=>{const D=dadosRelatorio($("xMes").value||$("mes").value);$("xPrev").hidden=false;$("xFrame").srcdoc=htmlRelatorio(D);$("xMsg").textContent=""};

@@ -82,7 +82,7 @@ src=src[:a]+novo+src[b:]
 # login overlay + estilos
 src=src.replace('<main>','''<div id="login" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto">
   <div class="panel" style="width:100%;max-width:380px">
-    <h2 style="font-size:1.4rem">Controle de gastos</h2>
+    <h2 style="font-size:1.4rem">Open Finance</h2>
     <p class="meta" style="margin:0 0 16px">Entre para ver seus lançamentos em qualquer aparelho.</p>
     <label for="lgEmail">E-mail</label><input id="lgEmail" type="email" autocomplete="email" inputmode="email">
     <div style="margin-top:12px"><label for="lgSenha">Senha</label><input id="lgSenha" type="password" autocomplete="current-password"></div>
