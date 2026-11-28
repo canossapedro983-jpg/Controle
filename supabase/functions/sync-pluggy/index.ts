@@ -89,7 +89,7 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
     }
     if (melhor) {
       usados.add("L" + melhor.id);
-      const extra = { ...(melhor.extra || {}), banco_id: t.id, fontes: Array.from(new Set([...(melhor.extra?.fontes || []), "banco"])) };
+      const extra = { ...(melhor.extra || {}), banco_id: t.id, fontes: Array.from(new Set([...(melhor.extra?.fontes || []), "banco"])), ...(melhor.tipo === "tr" ? { sentido: tipo } : {}) };
       await admin.from("lancamentos").update({ extra }).eq("user_id", cfg.user_id).eq("id", melhor.id);
       await admin.from("banco_tx").insert({ user_id: cfg.user_id, id: t.id, raw: t, lanc_id: melhor.id });
       res.casadas++; continue;
@@ -131,8 +131,8 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
     const lid = "i_" + String(num).replace(".", "_");
     const row = {
       user_id: cfg.user_id, id: lid, tipo: tp, descricao: desc, valor, data, hora,
-      categoria: tp === "in" ? "Receita" : tp === "tr" ? "Transferência" : (cat.get(semAc(desc)) || "Outros"), pagamento: pag,
-      extra: { id: num, banco_id: t.id, fontes: ["banco"] }, atualizado_em: new Date().toISOString(),
+      categoria: tp === "in" ? "Receita" : tp === "tr" ? "Outros bancos" : (cat.get(semAc(desc)) || "Outros"), pagamento: pag,
+      extra: { id: num, banco_id: t.id, fontes: ["banco"], ...(tp === "tr" ? { sentido: tipo } : {}) }, atualizado_em: new Date().toISOString(),
     };
     const { error } = await admin.from("lancamentos").upsert(row);
     if (error) throw error;
