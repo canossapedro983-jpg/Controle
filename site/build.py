@@ -11,7 +11,7 @@ c=inicio.index('    const snap=await col.get();')
 d=inicio.index('  }catch(e){syncMsg("Salvo só neste aparelho")}')
 corpo=inicio[c:d]
 novo='''const SB_URL="https://gpjsvrvuchmicyiuczcf.supabase.co",SB_KEY="sb_publishable_WahALizhzR61l4AJniCPdA_Hcdeg3QP";
-function carregaSB(){return new Promise((ok,err)=>{if(window.supabase)return ok();const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";s.onload=ok;s.onerror=err;document.head.appendChild(s)})}
+function carregaSB(){return new Promise((ok,err)=>{if(window.supabase)return ok();const s=document.createElement("script");s.src="supabase.min.js";s.onload=ok;s.onerror=err;document.head.appendChild(s)})}
 function colSupabase(SB,uid){
   // Lançamentos ("i_...") ficam na tabela "lancamentos"; o resto (config, pendentes) fica em "docs".
   const ehLanc=id=>/^i_/.test(id);
@@ -54,7 +54,7 @@ function telaLogin(SB){
       const {data,error}=await SB.auth.signInWithPassword(c);
       if(error)return m(/confirm/i.test(error.message)?"Confirme seu e-mail primeiro (veja sua caixa de entrada).":"E-mail ou senha incorretos.");
       L.hidden=true;ok(data.user)};
-    $("lgCriar").onclick=async()=>{const c=pega();if(!c.email||c.password.length<6)return m("Use um e-mail válido e senha com pelo menos 6 caracteres.");m("Criando conta…");
+    $("lgCriar").onclick=async()=>{const c=pega();if(!$("lgAceite").checked)return m("Para criar a conta, marque que leu e aceita os Termos e a Política de Privacidade.");if(!c.email||c.password.length<6)return m("Use um e-mail válido e senha com pelo menos 6 caracteres.");m("Criando conta…");
       const {data,error}=await SB.auth.signUp({...c,options:{emailRedirectTo:location.origin+location.pathname}});
       if(error)return m(/registered/i.test(error.message)?"Esse e-mail já tem conta. Toque em Entrar.":"Não foi possível criar a conta: "+error.message);
       if(data.session){L.hidden=true;ok(data.user)}else m("Conta criada! Abra o e-mail de confirmação que enviamos, toque no link e depois volte aqui e toque em Entrar.")};
@@ -72,7 +72,9 @@ function telaLogin(SB){
     let user=session&&session.user;
     if(!user)user=await telaLogin(SB);
     const uid=user.id;
-    $("contaBox").hidden=false;$("contaEmail").textContent="Conta: "+user.email;
+    $("contaBox").hidden=false;$("contaEmail").textContent="Conta: "+user.email;$("excluirConta").hidden=false;$("excluirConta").onclick=async()=>{const r=prompt("Isto apaga PARA SEMPRE sua conta e todos os seus lançamentos, e não dá para desfazer.\\n\\nPara confirmar, digite EXCLUIR:");if(r!=="EXCLUIR"){if(r!==null)$("exMsg").textContent="Cancelado: você não digitou EXCLUIR.";return}
+      $("exMsg").textContent="Excluindo…";try{const {data:{session}}=await SB.auth.getSession();const x=await fetch(SB_URL+"/functions/v1/excluir-conta",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({confirmar:"EXCLUIR"})});const j=await x.json();if(!x.ok||!j.ok)throw new Error(j.erro||x.status);
+        try{await SB.auth.signOut()}catch(e){}try{localStorage.clear()}catch(e){}alert("Sua conta e seus dados foram excluídos.");location.reload()}catch(e){$("exMsg").textContent="Não deu para excluir agora ("+e.message+"). Tente de novo ou escreva para canossapedro983@gmail.com."}};
     $("sair").onclick=async()=>{await SB.auth.signOut();try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
     const col=colSupabase(SB,uid);
 '''+corpo.replace('syncMsg("Sincronizado com sua conta")','syncMsg("Sincronizado com sua conta")')+'''  }catch(e){syncMsg("Sem conexão com o servidor. Salvo só neste aparelho.")}
@@ -81,11 +83,12 @@ function telaLogin(SB){
 src=src[:a]+novo+src[b:]
 # login overlay + estilos
 src=src.replace('<main>','''<div id="login" hidden style="position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto">
-  <div class="panel" style="width:100%;max-width:380px">
-    <h2 style="font-size:1.4rem">Open Finance</h2>
+  <div class="panel" role="region" aria-label="Entrar no Open Finance" style="width:100%;max-width:380px">
+    <h1 style="font-size:1.4rem;margin:0 0 8px">Open Finance</h1>
     <p class="meta" style="margin:0 0 16px">Entre para ver seus lançamentos em qualquer aparelho.</p>
     <label for="lgEmail">E-mail</label><input id="lgEmail" type="email" autocomplete="email" inputmode="email">
     <div style="margin-top:12px"><label for="lgSenha">Senha</label><input id="lgSenha" type="password" autocomplete="current-password"></div>
+    <div style="margin-top:14px;display:flex;gap:8px;align-items:flex-start"><input id="lgAceite" type="checkbox" style="width:24px;height:24px;min-height:0;margin:0;flex:none"><label for="lgAceite" style="margin:0;font-size:.88rem">Li e aceito os <a href="https://canossapedro983-jpg.github.io/Controle/legal/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="https://canossapedro983-jpg.github.io/Controle/legal/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>. (Necessário só para criar conta.)</label></div>
     <button class="btn" id="lgEntrar" type="button">Entrar</button>
     <button class="ghost" id="lgCriar" type="button" style="width:100%;margin-top:8px;min-height:44px">Criar conta</button>
     <button class="ghost" id="lgEsqueci" type="button" style="width:100%;margin-top:8px;min-height:36px;border:0">Esqueci a senha</button>
