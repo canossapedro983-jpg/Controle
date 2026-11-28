@@ -17,6 +17,7 @@
   --body:"Inter","Segoe UI",system-ui,sans-serif;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
+[data-mes],[data-cat],[data-dia]{cursor:pointer}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.045;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .fin{flex:none;display:block}.fin .olhos{transform-box:fill-box;transform-origin:center;animation:pisca 4.5s infinite}
 .fin.pensa{animation:pula .5s ease-in-out infinite alternate}
@@ -1029,6 +1030,30 @@ gMsg("Oi! Sou o agente do Open Finance. Pergunte sobre seus gastos, saldos e tra
   document.addEventListener("scroll",off,{passive:true});
 })();
 
+// ---- Toque nos gráficos: abre o mês, a categoria ou o dia ----
+(()=>{
+  const box=document.createElement("div");box.id="det";box.hidden=true;box.setAttribute("role","dialog");box.setAttribute("aria-label","Detalhes");
+  box.style.cssText="position:fixed;left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:55;max-height:46vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.45);max-width:640px;margin:0 auto";
+  document.body.appendChild(box);
+  const fecha=()=>{box.hidden=true};
+  const abre=(tit,sub,its)=>{
+    box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><b>${esc(tit)}</b><div class="meta" style="margin:2px 0 8px">${sub}</div></div><button class="ghost" id="detX" type="button" aria-label="Fechar" style="min-height:36px;width:36px;padding:0">×</button></div>`+
+    (its.length?"<ul>"+its.map(i=>{const [yy,mm,dd]=i.data.split("-");return `<li><div class="d"><span>${esc(i.desc)}</span><small>${dd}/${mm}${i.pag?" · "+esc(i.pag):""}</small></div><span class="v ${i.tipo}">${i.tipo==="in"?"+":i.tipo==="tr"?"⇄":"−"} ${brl(i.valor)}</span></li>`}).join("")+"</ul>":'<p class="empty">Nada por aqui.</p>');
+    box.hidden=false;$("detX").onclick=fecha;
+  };
+  document.addEventListener("click",e=>{
+    const el=e.target.closest&&e.target.closest("[data-mes],[data-cat],[data-dia]");
+    if(!el){if(!box.hidden&&!box.contains(e.target))fecha();return}
+    const mes=$("mes").value;
+    if(el.dataset.mes){fecha();if(el.dataset.mes!==mes){$("mes").value=el.dataset.mes;render();if(typeof avisoAcao==="function"||true)try{aviso("Mostrando "+MESL[Number(el.dataset.mes.slice(5))-1])}catch(x){}}return}
+    if(el.dataset.cat){const c=el.dataset.cat,its=S.items.filter(i=>i.tipo==="out"&&i.cat===c&&i.data.slice(0,7)===mes).sort((a,b)=>b.valor-a.valor);
+      abre(c,its.length+" gasto(s) · "+brl(its.reduce((t,i)=>t+i.valor,0)),its);return}
+    if(el.dataset.dia){const dia=el.dataset.dia,its=S.items.filter(i=>i.data===dia&&i.tipo!=="tr").sort((a,b)=>b.valor-a.valor);
+      const [yy,mm,dd]=dia.split("-");abre(dd+"/"+mm+"/"+yy,its.length+" lançamento(s)",its)}
+  });
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")fecha()});
+})();
+
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const curto=n=>n>=1000?"R$ "+(n/1000).toFixed(n>=10000?0:1).replace(".",",")+"k":"R$ "+Math.round(n);
@@ -1056,14 +1081,14 @@ function painel(mes){
   let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Receitas e gastos dos últimos 6 meses">`;
   for(let k=0;k<=4;k++){const y=(H-pb)-(H-pb-10)*k/4;g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="14" fill="var(--muted)">${curto(mx*k/4)}</text>`}
   ts.forEach((t,k)=>{const x=pl+gw*k+gw/2,h1=(H-pb-10)*t.r/mx,h2=(H-pb-10)*t.g/mx;
-    g+=`<rect x="${x-bw-2}" y="${H-pb-h1}" width="${bw}" height="${h1}" rx="3" fill="var(--in)"><title>Receitas: ${brl(t.r)}</title></rect><rect x="${x+2}" y="${H-pb-h2}" width="${bw}" height="${h2}" rx="3" fill="var(--out)"><title>Gastos: ${brl(t.g)}</title></rect><text x="${x}" y="${H-8}" text-anchor="middle" font-size="15" fill="${k===5?"var(--ink)":"var(--muted)"}" font-weight="${k===5?700:400}">${MES[Number(meses[k].slice(5))-1]}</text>`});
+    g+=`<rect data-mes="${meses[k]}" x="${pl+gw*k}" y="0" width="${gw}" height="${H-pb}" fill="transparent"><title>${MES[Number(meses[k].slice(5))-1]}: receitas ${brl(t.r)}, gastos ${brl(t.g)}. Toque para abrir o mês</title></rect><rect data-mes="${meses[k]}" x="${x-bw-2}" y="${H-pb-h1}" width="${bw}" height="${h1}" rx="3" fill="var(--in)"><title>Receitas: ${brl(t.r)}</title></rect><rect data-mes="${meses[k]}" x="${x+2}" y="${H-pb-h2}" width="${bw}" height="${h2}" rx="3" fill="var(--out)"><title>Gastos: ${brl(t.g)}</title></rect><text x="${x}" y="${H-8}" text-anchor="middle" font-size="15" fill="${k===5?"var(--ink)":"var(--muted)"}" font-weight="${k===5?700:400}">${MES[Number(meses[k].slice(5))-1]}</text>`});
   $("cMeses").innerHTML=g+"</svg>";
   // donut
   if(cats.length){let a0=-Math.PI/2,d="";const R=60,c=75;
     cats.forEach(([n,v])=>{const a1=a0+v/cur.g*Math.PI*2;
-      if(cats.length===1)d+=`<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="${CATS[n]}" stroke-width="22"/>`;
-      else d+=`<path d="M${c+R*Math.cos(a0)} ${c+R*Math.sin(a0)} A${R} ${R} 0 ${a1-a0>Math.PI?1:0} 1 ${c+R*Math.cos(a1)} ${c+R*Math.sin(a1)}" fill="none" stroke="${CATS[n]}" stroke-width="22"><title>${esc(n)}: ${brl(v)}</title></path>`;a0=a1});
-    $("cCat").innerHTML=`<svg viewBox="0 0 150 150" role="img" aria-label="Gastos por categoria">${d}<text x="75" y="80" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">${curto(cur.g)}</text></svg><ul>${cats.map(([n,v])=>`<li><span class="dot" style="background:${CATS[n]}"></span><span class="d">${esc(n)}</span><span class="v">${Math.round(v/cur.g*100)}%</span></li>`).join("")}</ul>`;
+      if(cats.length===1)d+=`<circle data-cat="${esc(n)}" cx="${c}" cy="${c}" r="${R}" fill="none" stroke="${CATS[n]}" stroke-width="22"><title>${esc(n)}: ${brl(v)}</title></circle>`;
+      else d+=`<path data-cat="${esc(n)}" d="M${c+R*Math.cos(a0)} ${c+R*Math.sin(a0)} A${R} ${R} 0 ${a1-a0>Math.PI?1:0} 1 ${c+R*Math.cos(a1)} ${c+R*Math.sin(a1)}" fill="none" stroke="${CATS[n]}" stroke-width="22"><title>${esc(n)}: ${brl(v)}</title></path>`;a0=a1});
+    $("cCat").innerHTML=`<svg viewBox="0 0 150 150" role="img" aria-label="Gastos por categoria">${d}<text x="75" y="80" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">${curto(cur.g)}</text></svg><ul>${cats.map(([n,v])=>`<li data-cat="${esc(n)}" style="cursor:pointer"><span class="dot" style="background:${CATS[n]}"></span><span class="d">${esc(n)}</span><span class="v">${Math.round(v/cur.g*100)}%</span></li>`).join("")}</ul>`;
   }else $("cCat").innerHTML='<p class="empty">Nenhum gasto neste mês.</p>';
   // pagamento
   const porPag={};gastos.forEach(i=>{const k=i.pag||"Não informado";porPag[k]=(porPag[k]||0)+i.valor});
@@ -1074,7 +1099,7 @@ function painel(mes){
   const md=Math.max(1,...pd),H2=150,cw=(W-pl)/dias;
   let s2=`<svg viewBox="0 0 ${W} ${H2}" role="img" aria-label="Gasto por dia">`;
   [0,.5,1].forEach(k=>{const y=(H2-22)-(H2-32)*k;s2+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="14" fill="var(--muted)">${curto(md*k)}</text>`});
-  pd.forEach((v,k)=>{const h=(H2-32)*v/md;s2+=`<rect x="${pl+cw*k+1}" y="${H2-22-h}" width="${Math.max(1,cw-2)}" height="${h}" rx="2" fill="var(--out)"><title>${k+1}/${M}: ${brl(v)}</title></rect>`;if((k+1)%5===0||k===0)s2+=`<text x="${pl+cw*k+cw/2}" y="${H2-6}" text-anchor="middle" font-size="14" fill="var(--muted)">${k+1}</text>`});
+  pd.forEach((v,k)=>{const h=(H2-32)*v/md;s2+=`<rect data-dia="${mes}-${String(k+1).padStart(2,"0")}" x="${pl+cw*k}" y="0" width="${cw}" height="${H2-22}" fill="transparent"></rect><rect data-dia="${mes}-${String(k+1).padStart(2,"0")}" x="${pl+cw*k+1}" y="${H2-22-h}" width="${Math.max(1,cw-2)}" height="${h}" rx="2" fill="var(--out)"><title>${k+1}/${M}: ${brl(v)}</title></rect>`;if((k+1)%5===0||k===0)s2+=`<text x="${pl+cw*k+cw/2}" y="${H2-6}" text-anchor="middle" font-size="14" fill="var(--muted)">${k+1}</text>`});
   $("cDias").innerHTML=s2+"</svg>";
   // top
   const top=gastos.slice().sort((a,b)=>b.valor-a.valor).slice(0,5);
