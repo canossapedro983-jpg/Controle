@@ -304,6 +304,9 @@ body.em-C .mesnav,body.em-E .mesnav,body.em-A .mesnav,body.em-M .mesnav,body.em-
 
 #toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--sombra);max-width:calc(100% - 32px)}
 
+/* Celular: sem a página Início na barra de baixo */
+#bnL{display:none}
+#bnav{grid-template-columns:1fr 84px 1fr 1fr}
 /* Barra superior (computador) */
 .dkLogo,.bn.dk,.dkt{display:none}
 /* Painel: saldo total em destaque e destaques em cartões */
@@ -1298,7 +1301,16 @@ function obsTela(){$("obsBox").hidden=!ehCartao($("pag").value)}
 function padraoPag(){if(PAGS.includes(PREFS.pagPadrao))$("pag").value=PREFS.pagPadrao;obsTela();if(PAGS_IN.includes(PREFS.pagPadraoR))$("pagR").value=PREFS.pagPadraoR}
 padraoPag();
 if(PREFS.inicioV!==2){PREFS.inicio="P";PREFS.inicioV=2;try{localStorage.setItem(KEY+"-prefs",JSON.stringify(PREFS))}catch(e){}}
-setTimeout(()=>{aba(PREFS.inicio||"P");if((PREFS.inicio||"P")==="P"){const b=document.querySelector('#pSeg button[data-pv="res"]');if(b)b.click()}});
+(function(){
+  let mexeu=false,oculto=0;
+  const vaiResumo=()=>{aba("P");const b=document.querySelector('#pSeg button[data-pv="res"]');if(b)b.click()};
+  ["pointerdown","keydown"].forEach(ev=>addEventListener(ev,()=>{mexeu=true},{capture:true,passive:true,once:true}));
+  vaiResumo();
+  // reafirma enquanto o app termina de carregar e entrar, se você ainda não tocou em nada
+  [400,1500,3500].forEach(t=>setTimeout(()=>{if(!mexeu)vaiResumo()},t));
+  // ao voltar de outro app depois de um tempo, abre de novo no Resumo
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)oculto=Date.now();else if(oculto&&Date.now()-oculto>20000){oculto=0;vaiResumo()}});
+})();
 let todasDesc={out:[],in:[]},ultDesc={};
 let CAT_LOJA={};
 function catDe(desc,padrao){if(!PREFS.auto)return padrao||"Outros";const k=semAc(String(desc||"").trim());return CAT_LOJA[k]||padrao||"Outros"}

@@ -52,15 +52,22 @@ Deno.serve(async (req) => {
     ];
     const corpo = JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents, generationConfig: { maxOutputTokens: 1500, temperature: 0.3 } });
     let j: any = null, ultimoErro = "";
-    for (const modelo of ["gemini-3.8-flash", "gemini-3.6-flash"]) {
+    for (const modelo of ["gemini-3.5-flash-lite", "gemini-3.6-flash"]) {
       const t0 = Date.now();
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-        method: "POST",
-        signal: AbortSignal.timeout(25000),
-        headers: { "content-type": "application/json", "x-goog-api-key": chave },
-        body: corpo,
-      });
-      const x = await r.json();
+      let r: Response, x: any;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+          method: "POST",
+          signal: AbortSignal.timeout(12000),
+          headers: { "content-type": "application/json", "x-goog-api-key": chave },
+          body: corpo,
+        });
+        x = await r.json();
+      } catch (e) {
+        ultimoErro = (e as Error).name === "TimeoutError" ? "o Gemini demorou demais para responder" : String((e as Error).message || e).slice(0, 200);
+        console.log("gemini falhou", modelo, ultimoErro);
+        continue;
+      }
       console.log("gemini", modelo, r.status, Date.now() - t0, "ms");
       if (r.ok) { j = x; break; }
       ultimoErro = String(x?.error?.message || r.status).slice(0, 200);
