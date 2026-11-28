@@ -494,20 +494,26 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
       <div class="cfg"><div><b>Ordem dos lançamentos</b><small>Na lista de Lançamentos</small></div><select id="cOrdem"><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="valor">Maior valor</option></select></div>
       <div class="cfg"><div><b>Mostrar "Onde você mais compra"</b><small>Ranking de estabelecimentos</small></div><label class="sw"><input type="checkbox" id="cOnde"><span></span></label></div>
     </section>
-    <section class="panel" style="margin-top:16px"><h2>Cálculos e importação</h2>
-      <div class="cfg"><div><b>Somar o que sobrou dos meses anteriores</b><small>Saldo acumulado de um mês para o outro</small></div><label class="sw"><input type="checkbox" id="cAcum"><span></span></label></div>
-      <div class="cfg"><div><b>Saldo inicial no PicPay</b><small>Quanto tinha na conta antes do primeiro lançamento</small></div><input id="cSIni" inputmode="decimal" style="width:110px;text-align:right"></div>
-      <div class="cfg"><div><b>Saldo inicial em outros bancos</b><small>Quanto tinha nas suas outras contas</small></div><input id="cSOut" inputmode="decimal" style="width:110px;text-align:right"></div>
+    <section class="panel" style="margin-top:16px"><h2>Painel: metas e cores</h2>
+      <p class="meta" style="margin:-6px 0 4px">Cada cartão do Painel fica verde, amarelo ou vermelho conforme a meta.</p>
       <div class="cfg"><div><b>Textura de fundo</b><small>Ruído granulado leve</small></div><label class="sw"><input type="checkbox" id="cGrao"><span></span></label></div>
+      <p class="meta" style="margin:16px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.75rem">Faixas de status</p>
+      <div class="cfg"><div><b>Verde a partir de</b><small>% da meta atingida</small></div><input id="cFVer" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <div class="cfg"><div><b>Amarelo a partir de</b><small>Abaixo disso fica vermelho</small></div><input id="cFAma" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <p class="meta" style="margin:16px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.75rem">Metas</p>
       <div class="cfg"><div><b>Meta do saldo total</b><small>R$. Vazio = verde se positivo, vermelho se negativo</small></div><input id="cMTot" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Meta do saldo PicPay</b><small>R$. Vazio = verde se positivo, vermelho se negativo</small></div><input id="cMPP" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Meta de entradas do mês</b><small>R$. Vazio = média dos 3 meses anteriores</small></div><input id="cMEnt" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Meta de gastos do mês</b><small>R$. Vazio = média dos 3 meses anteriores</small></div><input id="cMSai" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Meta de poupança</b><small>% das entradas que sobra</small></div><input id="cMPou" inputmode="decimal" style="width:110px;text-align:right"></div>
-      <div class="cfg"><div><b>Verde a partir de</b><small>% da meta atingida</small></div><input id="cFVer" inputmode="decimal" style="width:110px;text-align:right"></div>
-      <div class="cfg"><div><b>Amarelo a partir de</b><small>Abaixo disso fica vermelho</small></div><input id="cFAma" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <p class="meta" style="margin:16px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.75rem">Cartões visíveis</p>
       <div class="cfg" style="display:block"><b>Cartões visíveis no Painel</b><div id="cCards"></div></div>
       <div class="cfg"><div><b>Restaurar metas e faixas</b><small>Volta aos valores padrão</small></div><button class="ghost" id="cMReset" type="button">Restaurar</button></div>
+    </section>
+    <section class="panel" style="margin-top:16px"><h2>Cálculos e importação</h2>
+      <div class="cfg"><div><b>Somar o que sobrou dos meses anteriores</b><small>Saldo acumulado de um mês para o outro</small></div><label class="sw"><input type="checkbox" id="cAcum"><span></span></label></div>
+      <div class="cfg"><div><b>Saldo inicial no PicPay</b><small>Quanto tinha na conta antes do primeiro lançamento</small></div><input id="cSIni" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <div class="cfg"><div><b>Saldo inicial em outros bancos</b><small>Quanto tinha nas suas outras contas</small></div><input id="cSOut" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Semana começa no</b><small>Usado em Resumo e "Sua semana"</small></div><select id="cSem"><option value="seg">Segunda</option><option value="dom">Domingo</option></select></div>
       <div class="cfg"><div><b>Importar extrato a partir de</b><small>Data que já vem preenchida</small></div><select id="cImp"><option value="mes">Início do mês</option><option value="tudo">Importar tudo</option></select></div>
       <div class="cfg" id="cGmailRow"><div><b>Buscar Pix no Gmail</b><small>Procura e-mails de Pix ao abrir o app</small></div><label class="sw"><input type="checkbox" id="cGmail"><span></span></label></div>
