@@ -193,6 +193,14 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void setFila(String s) { prefs.edit().putString("fila", s).commit(); }
     @JavascriptInterface public String getCache() { return prefs.getString("cache", ""); }
     @JavascriptInterface public void salvarCache(String s) { prefs.edit().putString("cache", s).apply(); }
+    @JavascriptInterface public void abrirUrl(String url) {
+      try {
+        if (url == null || !url.startsWith("https://")) return;
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(i);
+      } catch (Exception e) { }
+    }
     @JavascriptInterface public void irOnline() { runOnUiThread(() -> { if (temInternet()) abrirOnline(); }); }
 
     @JavascriptInterface public boolean salvarBase64(String nome, String b64, String mime) {
