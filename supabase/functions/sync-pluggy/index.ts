@@ -143,7 +143,14 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
   // lançamentos do app sem correspondência no banco (possíveis duplicados / ajustes)
   const { data: lanc2 } = await admin.from("lancamentos").select("id,tipo,descricao,valor,data,hora,pagamento,extra").eq("user_id", cfg.user_id).gte("data", desde).order("data");
   const orfaos = (lanc2 || []).filter((l: any) => !l.extra?.banco_id && l.pagamento !== "Dinheiro").map((l: any) => `${l.data} ${l.hora || ""} ${l.tipo} ${l.descricao} ${l.valor} [${l.id}]`);
-  return { ...res, sem_correspondencia_no_banco: orfaos };
+  // saldo que o banco informa e quando o banco foi atualizado (só leitura, sem travar o sync)
+  let saldo_banco: number | null = null, banco_em: string | null = null;
+  try {
+    const ac = await pluggy("/accounts/" + cfg.account_id, key);
+    if (typeof ac.balance === "number") saldo_banco = ac.balance;
+    if (ac.itemId) { const it = await pluggy("/items/" + ac.itemId, key); banco_em = it.lastUpdatedAt || it.updatedAt || null; }
+  } catch (_) { /* segue sem o saldo */ }
+  return { ...res, saldo_banco, banco_em, sem_correspondencia_no_banco: orfaos };
 }
 
 Deno.serve(async (req) => {
@@ -164,7 +171,7 @@ Deno.serve(async (req) => {
     for (const c of alvo) {
       try {
         const r = await sincroniza(c, dias, body.desde);
-        await admin.from("docs").upsert({ user_id: c.user_id, id: "banco_status", data: { ok: true, em: new Date().toISOString(), novas: r.novas }, updated_at: new Date().toISOString() });
+        await admin.from("docs").upsert({ user_id: c.user_id, id: "banco_status", data: { ok: true, em: new Date().toISOString(), novas: r.novas, saldo_banco: r.saldo_banco, banco_em: r.banco_em }, updated_at: new Date().toISOString() });
         out.push(r);
       } catch (e) {
         await admin.from("docs").upsert({ user_id: c.user_id, id: "banco_status", data: { ok: false, em: new Date().toISOString(), erro: String((e as Error).message || e).slice(0, 200) }, updated_at: new Date().toISOString() });
