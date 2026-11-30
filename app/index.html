@@ -540,6 +540,9 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
       <b>Diagnóstico</b><p class="meta" style="margin:4px 0 10px">Mostra as últimas notificações com valor que o app viu e o que fez com cada uma. Fica só neste celular.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="dTeste" type="button">Enviar notificação de teste</button><button class="ghost" id="dLimpa" type="button">Limpar</button></div>
       <p class="meta" id="dMsg" role="status"></p><ul id="dLista" style="font-size:.85rem"></ul></div></section>
+    <section class="panel" style="margin-top:16px"><h2>Banco (PicPay)</h2><p class="meta" style="margin:0 0 12px" id="bcTxt">O app busca o que a Pluggy já pegou do PicPay a cada 5 minutos. A Pluggy atualiza o banco sozinha uma vez por dia.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="bcSync" type="button" style="min-height:44px">Sincronizar agora</button><button class="ghost" id="bcPluggy" type="button" style="min-height:44px">Abrir Meu Pluggy (atualizar o banco)</button></div>
+      <p class="meta" id="bcMsg" role="status"></p></section>
     <section class="panel" style="margin-top:16px"><h2>Backup e conta</h2><p class="meta" style="margin:0 0 12px">Guarda todos os lançamentos e listas num arquivo. Serve para levar seus dados para outro lugar.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="bkExp" type="button" style="min-height:44px">Baixar backup</button>
       <label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 12px;margin:0;cursor:pointer;color:var(--muted)">Importar backup<input id="bkImp" type="file" accept=".json,application/json" style="display:none"></label></div>
@@ -1778,6 +1781,15 @@ function montaCards(){$("cCards").innerHTML=CARTOES.map(([k,n])=>`<div class="cf
 $("cGrao").onchange=()=>{PREFS.grao=$("cGrao").checked;salvaPrefs();aplicaTema()};
 $("cMReset").onclick=()=>{Object.assign(PREFS,{metaEnt:0,metaSai:0,metaPou:20,metaTot:0,metaPP:0,faixaV:100,faixaA:70,cartoes:{},grao:true});salvaPrefs();aplicaTema();telaConfig();render()};
 [["cMTot","metaTot"],["cMPP","metaPP"],["cMEnt","metaEnt"],["cMSai","metaSai"],["cMPou","metaPou"],["cFVer","faixaV"],["cFAma","faixaA"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)&&n>=0?n:(PREFS_PADRAO[k]||0);$(id).value=PREFS[k]?fmtPct(PREFS[k],2):"";salvaPrefs();render()});
+function abreExterno(u){try{if(window.Android&&typeof Android.abrirUrl==="function")Android.abrirUrl(u);else window.open(u,"_blank","noopener")}catch(e){}}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"]');if(a&&window.Android&&typeof Android.abrirUrl==="function"){e.preventDefault();abreExterno(a.href)}});
+$("bcPluggy").onclick=()=>abreExterno("https://meu.pluggy.ai");
+$("bcSync").onclick=async()=>{const m=$("bcMsg");m.textContent="Sincronizando…";
+  try{const sb=window._SB;if(!sb||OFFLINE)throw new Error("sem conexão com a conta");const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("entre na conta");
+    const r=await fetch(SB_URL+"/functions/v1/sync-pluggy",{method:"POST",signal:AbortSignal.timeout(60000),headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({dias:7})});
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.erro)throw new Error(String(j.erro||r.status).slice(0,120));
+    m.textContent=(j.novas?j.novas+" transação(ões) nova(s) do banco.":"Sincronizado. Nenhuma transação nova: a Pluggy ainda não pegou mais nada do PicPay.")}
+  catch(e){m.textContent="Não deu para sincronizar: "+e.message}};
 [["cSIni","saldoIni"],["cSOut","saldoOutIni"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)?n:0;$(id).value=fmtPct(PREFS[k],2);salvaPrefs();render()});
 $("cbAbrir").onclick=()=>{$("cbBox").hidden=!$("cbBox").hidden;if(!$("cbBox").hidden){conferir();$("cbVal").focus()}};
 {const v=$("cbVal");v.addEventListener("input",()=>{const d=v.value.replace(/\D/g,"");if(d.length>11)v.value=d.slice(0,11);mascara(v);conferir()});}
