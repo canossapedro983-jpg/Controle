@@ -1786,7 +1786,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 $("bcPluggy").onclick=()=>abreExterno("https://meu.pluggy.ai/connections/36f4e0cf-6c91-4a6a-9f63-793d81ec88d4");
 $("bcSync").onclick=async()=>{const m=$("bcMsg");m.textContent="Sincronizando…";
   try{const sb=window._SB;if(!sb||OFFLINE)throw new Error("sem conexão com a conta");const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("entre na conta");
-    const r=await fetch(SB_URL+"/functions/v1/sync-pluggy",{method:"POST",signal:AbortSignal.timeout(60000),headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({dias:7})});
+    const r=await fetch(SB_URL+"/functions/v1/sync-agora",{method:"POST",signal:AbortSignal.timeout(60000),headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({dias:7})});
     const j=await r.json().catch(()=>({}));if(!r.ok||j.erro)throw new Error(String(j.erro||r.status).slice(0,120));
     m.textContent=(j.novas?j.novas+" transação(ões) nova(s) do banco.":"Sincronizado. Nenhuma transação nova: a Pluggy ainda não pegou mais nada do PicPay.")}
   catch(e){m.textContent="Não deu para sincronizar: "+e.message}};
