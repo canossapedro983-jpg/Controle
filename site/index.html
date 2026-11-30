@@ -329,9 +329,9 @@ body.em-C .mesnav,body.em-E .mesnav,body.em-A .mesnav,body.em-M .mesnav,body.em-
  .barra{margin:0 -32px 20px;padding:20px 32px 16px;display:grid;grid-template-columns:1fr 420px;gap:16px;align-items:end}
  .mesnav{margin:0}
  #bnav{top:0;bottom:auto;height:60px;display:flex;align-items:center;gap:2px;padding:0 max(32px,calc((100vw - 1116px)/2));border-top:0;border-bottom:1px solid var(--line);grid-template-columns:none}
- .dkLogo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;margin-right:18px;white-space:nowrap;order:0}
+ .dkLogo{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0;min-height:0;display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;margin-right:18px;white-space:nowrap;order:0}
  .dkLogo i{width:22px;height:22px;border:2px solid var(--ink);border-radius:50%;position:relative;display:block}.dkLogo i::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--ink)}
- #bnPR{order:1}#bnPD{order:2}#bnL{order:3}#bnR{order:4}#lupa{order:8;margin-left:auto}#bnM{order:9}#bnav .fab{order:10;margin:0 0 0 8px;width:40px;height:40px;min-height:0;box-shadow:none}
+ #bnPD{order:2}#bnL{order:3}#bnR{order:4}#lupa{order:8;margin-left:auto}#bnM{order:9}#bnav .fab{order:10;margin:0 0 0 8px;width:40px;height:40px;min-height:0;box-shadow:none}
  #bnav .fab svg{width:20px;height:20px}
  .bn{min-height:60px;flex-direction:row;gap:8px;padding:0 14px;border-radius:0;font-size:.92rem}
  .bn svg{display:none}#lupa svg,#bnM svg{display:block}
@@ -755,8 +755,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
 </main>
 
 <nav id="bnav" aria-label="Navegação principal">
-  <div class="dkLogo" aria-hidden="true"><i></i>Open Finance</div>
-  <button class="bn dk" type="button" data-ir="P" data-pv="res" id="bnPR"><span>Resumo</span></button>
+  <button class="dkLogo" type="button" data-ir="P" data-pv="res" id="bnPR" aria-label="Open Finance, ir para o Resumo"><i></i>Open Finance</button>
   <button class="bn dk" type="button" data-ir="P" data-pv="dash" id="bnPD"><span>Dashboard Principal</span></button>
   <button class="bn" type="button" data-ir="L" id="bnL"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="mb">Início</span><span class="dkt">Lançamentos</span></button>
   <button class="bn" type="button" data-ir="P" data-pv="res" id="bnR"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="mb">Resumo</span><span class="dkt">Mensal</span></button>
