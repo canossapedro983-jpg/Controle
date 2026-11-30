@@ -44,8 +44,12 @@ Deno.serve(async (req) => {
         meses[m].saidas_por_pagamento[p] = r2((meses[m].saidas_por_pagamento[p] || 0) + Number(l.valor));
       }
     }
-    const contexto = JSON.stringify({ hoje, saldo_picpay: picpay, saldo_outros_bancos: outros, saldo_total: r2(picpay + outros), meses });
-    const sistema = `Você é o Fin, assistente do app Open Finance (controle de gastos e contas). Responda em português do Brasil, de forma curta, simpática e direta, com valores em reais (R$ 1.234,56). Use SOMENTE os dados abaixo; se a resposta não estiver neles, diga que não tem essa informação. Transferências entre contas do próprio usuário não são gasto nem receita. Não recomende investimentos nem produtos financeiros; ajude a entender números e organizar o orçamento. Dados (JSON): ${contexto}`;
+    const [ano, mes, dia] = hoje.split("-").map(Number);
+    const diasMes = new Date(ano, mes, 0).getDate();
+    const mAtual = meses[hoje.slice(0, 7)] || { entradas: 0, saidas: 0 };
+    const planejamento = { dias_restantes_no_mes: diasMes - dia, media_saida_por_dia_no_mes: r2(mAtual.saidas / Math.max(dia, 1)), projecao_saidas_ate_fim_do_mes: r2((mAtual.saidas / Math.max(dia, 1)) * diasMes) };
+    const contexto = JSON.stringify({ hoje, saldo_picpay: picpay, saldo_outros_bancos: outros, saldo_total: r2(picpay + outros), planejamento, meses });
+    const sistema = `Você é o Fin, assistente do app Open Finance (controle de gastos e contas). Responda em português do Brasil, de forma curta, simpática e direta, com valores em reais (R$ 1.234,56). Use SOMENTE os dados abaixo e não invente números. Para perguntas de planejamento (por exemplo \"dá para viajar?\", \"posso gastar X?\"), não se limite a dizer que não tem a informação: calcule com os dados (saldo atual, o que ainda deve sair até o fim do mês pela projeção, média diária) e diga quanto sobra de folga; se faltar o custo da viagem ou da compra, pergunte o valor e diga até quanto cabe sem ficar no vermelho. Só diga que não tem a informação quando for algo que os dados realmente não permitem calcular. Transferências entre contas do próprio usuário não são gasto nem receita. Não recomende investimentos nem produtos financeiros; ajude a entender números e organizar o orçamento. Dados (JSON): ${contexto}`;
     const contents = [
       ...hist.filter((m: any) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content.slice(0, 1500) }] })),
       { role: "user", parts: [{ text: pergunta }] },
