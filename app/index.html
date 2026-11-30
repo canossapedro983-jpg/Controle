@@ -528,6 +528,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
     </section>
     <section class="panel" style="margin-top:16px"><h2>Cálculos e importação</h2>
       <div class="cfg"><div><b>Somar o que sobrou dos meses anteriores</b><small>Saldo acumulado de um mês para o outro</small></div><label class="sw"><input type="checkbox" id="cAcum"><span></span></label></div>
+      <div class="cfg"><div><b>Lançar compras do PicPay pela notificação</b><small>Só no app do celular (Android): a compra entra na hora, sem esperar o banco atualizar</small></div><label class="sw"><input type="checkbox" id="cNAuto"><span></span></label></div>
       <div class="cfg"><div><b>Saldo inicial no PicPay</b><small>Quanto tinha na conta antes do primeiro lançamento</small></div><input id="cSIni" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Saldo inicial em outros bancos</b><small>Quanto tinha nas suas outras contas</small></div><input id="cSOut" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Semana começa no</b><small>Usado em Resumo e "Sua semana"</small></div><select id="cSem"><option value="seg">Segunda</option><option value="dom">Domingo</option></select></div>
@@ -1238,7 +1239,7 @@ let OCULTAS=["Compra realiza"];
 let FIXAS=[],FIXAS_IGN=[];
 const TAXAS_PADRAO={selic:13.75,cdi:13.65,tr:0.1616,em:"2026-11-04",obs:"Copom manteve a Selic em 13,75% em 04/11/2026"};
 let INVEST=[],TAXAS={...TAXAS_PADRAO};
-const PREFS_PADRAO={tema:"escuro",inicio:"P",pagPadrao:"Cartão de débito",pagPadraoR:"Pix",semana:true,auto:true,confirma:true,iniSemana:"seg",privado:false,fonte:"normal",acumula:true,saldoIni:0,saldoOutIni:0,grao:true,metaTot:0,metaPP:0,cartoes:{},metaEnt:0,metaSai:0,metaPou:20,faixaV:100,faixaA:70,onde:true,ordem:"recentes",importa:"mes",gmail:true,ocultaAbrir:false,fPicpay:true,fCarteira:true,fGmail:true,telas:{R:true,P:true,A:true,E:true},lembrete:false,lembreteHora:"20:00",autoAprova:false,meuNome:"",porDia:true};
+const PREFS_PADRAO={tema:"escuro",inicio:"P",pagPadrao:"Cartão de débito",pagPadraoR:"Pix",semana:true,auto:true,confirma:true,iniSemana:"seg",privado:false,fonte:"normal",acumula:true,saldoIni:0,saldoOutIni:0,grao:true,metaTot:0,metaPP:0,cartoes:{},metaEnt:0,metaSai:0,metaPou:20,faixaV:100,faixaA:70,onde:true,ordem:"recentes",importa:"mes",gmail:true,ocultaAbrir:false,fPicpay:true,fCarteira:true,fGmail:true,telas:{R:true,P:true,A:true,E:true},lembrete:false,lembreteHora:"20:00",autoAprova:false,notifAuto:true,meuNome:"",porDia:true};
 let PREFS={...PREFS_PADRAO};
 const OLHO='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const OLHO_X='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
@@ -1524,8 +1525,24 @@ async function buscarGmail(manual){
 let subindo=false;
 async function subirNotifs(){
   if(!TEM_NOTIF||!COL||subindo)return;subindo=true;
-  // Os lançamentos agora vêm direto do banco (Pluggy): as notificações só são descartadas, sem criar pendências.
-  try{for(const n of lerNotifs())AND.removerNotif(n.id)}catch(e){}
+  // O banco (Pluggy) atualiza devagar. Para o saldo ficar em dia, compras/Pix do PicPay que chegam por notificação
+  // viram lançamento na hora; quando o banco sincroniza, ele casa com esse lançamento (mesmo valor, ±1 dia) e não duplica.
+  // Notificações que não parecem transação (ofertas, limite, fatura...) são só descartadas.
+  try{let feitos=0;
+    for(const n of lerNotifs()){
+      try{
+        const it=parseNotif(n),txt=((n.titulo||"")+" "+(n.texto||"")).toLowerCase();
+        const ehTx=PREFS.notifAuto!==false&&it.fonte==="picpay"&&it.valor>0&&/compra|pagamento|pagou|pix|transfer|recebeu|enviou/.test(txt)&&!/ofert|cashback|promo|cupom|desconto|dispon[ií]vel|limite|fatura|convite|indic|parcel/.test(txt);
+        if(ehTx&&!ehTransf(it.desc)&&pendValida(it)&&!achaDup(it)){
+          it.cat=it.tipo==="out"?catDe(it.desc):"Receita";
+          const novo={...novoDePend(it),auto:true,fonteNotif:true};
+          S.items.push(novo);grava(novo);feitos++;
+        }
+      }catch(e){}
+      try{AND.removerNotif(n.id)}catch(e){}
+    }
+    if(feitos){render();avisoAcao(feitos+" lançamento(s) do PicPay adicionado(s) pela notificação","OK",()=>{},4000)}
+  }catch(e){}
   subindo=false;
 }
 function pendencias(){
@@ -1662,7 +1679,7 @@ function resumoSemana(){
 function telaConfig(){try{diagTela()}catch(e){}
   const fill=(id,arr,v)=>{$(id).innerHTML="";arr.forEach(x=>{const o=document.createElement("option");o.value=o.textContent=x;$(id).appendChild(o)});$(id).value=v};
   fill("cfgPag",PAGS,PREFS.pagPadrao);fill("cfgPagR",PAGS_IN,PREFS.pagPadraoR);
-  $("cTema").value=PREFS.tema;$("cOcAbrir").checked=PREFS.ocultaAbrir;$("cFPic").checked=PREFS.fPicpay;$("cFCart").checked=PREFS.fCarteira;$("cFGm").checked=PREFS.fGmail;
+  $("cTema").value=PREFS.tema;$("cOcAbrir").checked=PREFS.ocultaAbrir;$("cFPic").checked=PREFS.fPicpay;$("cNAuto").checked=PREFS.notifAuto!==false;$("cFCart").checked=PREFS.fCarteira;$("cFGm").checked=PREFS.fGmail;
   try{$("cTA").closest(".cfg").hidden=true}catch(e){}const tl=PREFS.telas||{};["R","P","A","E","B","X","F","I"].forEach(k=>$("cT"+k).checked=tl[k]!==false);
   const tv=travaCfg();$("cTrava").value=tv.modo||"";$("cPinBox").hidden=true;$("cTrocaRow").hidden=!tv.pin||!tv.modo;
   const temBio=!!(window.Android&&typeof Android.temBiometria==="function"&&Android.temBiometria());$("cTrava").querySelector('[value="bio"]').hidden=!temBio;
@@ -1713,7 +1730,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)saiuEm=Date
 mostraTrava();agendaLembrete();
 function salvaPrefs(){desdePadrao();render();try{localStorage.setItem(KEY+"-prefs",JSON.stringify(PREFS))}catch(e){}aplicaTema();padraoPag();gravaListas();$("cMsg").textContent="Salvo.";setTimeout(()=>$("cMsg").textContent="",1500)}
 [["cTema","tema"],["cInicio","inicio"],["cfgPag","pagPadrao"],["cfgPagR","pagPadraoR"],["cFonte","fonte"],["cOrdem","ordem"],["cSem","iniSemana"],["cImp","importa"]].forEach(([id,k])=>$(id).onchange=()=>{PREFS[k]=$(id).value;salvaPrefs()});
-[["cSemana","semana"],["cAuto","auto"],["cConf","confirma"],["cPriv","privado"],["cOnde","onde"],["cAcum","acumula"],["cGmail","gmail"],["cOcAbrir","ocultaAbrir"],["cFPic","fPicpay"],["cFCart","fCarteira"],["cFGm","fGmail"],["cPorDia","porDia"],["cAutoApr","autoAprova"]].forEach(([id,k])=>$(id).onchange=()=>{PREFS[k]=$(id).checked;salvaPrefs()});
+[["cNAuto","notifAuto"],["cSemana","semana"],["cAuto","auto"],["cConf","confirma"],["cPriv","privado"],["cOnde","onde"],["cAcum","acumula"],["cGmail","gmail"],["cOcAbrir","ocultaAbrir"],["cFPic","fPicpay"],["cFCart","fCarteira"],["cFGm","fGmail"],["cPorDia","porDia"],["cAutoApr","autoAprova"]].forEach(([id,k])=>$(id).onchange=()=>{PREFS[k]=$(id).checked;salvaPrefs()});
 try{matchMedia("(prefers-color-scheme: light)").addEventListener("change",aplicaTema)}catch(e){}
 // ---------- Busca ----------
 function busca(){
