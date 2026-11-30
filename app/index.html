@@ -511,17 +511,17 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
       <div class="cfg"><div><b>Mostrar "Onde você mais compra"</b><small>Ranking de estabelecimentos</small></div><label class="sw"><input type="checkbox" id="cOnde"><span></span></label></div>
     </section>
     <section class="panel" style="margin-top:16px"><h2>Painel: metas e cores</h2>
-      <p class="meta" style="margin:-6px 0 4px">Cada cartão do Painel fica verde, amarelo ou vermelho conforme a meta.</p>
+      <p class="meta" style="margin:-6px 0 4px">Cada cartão do Painel fica verde, amarelo ou vermelho conforme a meta. Use o botão ao lado de cada meta para ativar ou desativar.</p>
       <div class="cfg"><div><b>Textura de fundo</b><small>Ruído granulado leve</small></div><label class="sw"><input type="checkbox" id="cGrao"><span></span></label></div>
       <p class="meta" style="margin:16px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.75rem">Faixas de status</p>
       <div class="cfg"><div><b>Verde a partir de</b><small>% da meta atingida</small></div><input id="cFVer" inputmode="decimal" style="width:110px;text-align:right"></div>
       <div class="cfg"><div><b>Amarelo a partir de</b><small>Abaixo disso fica vermelho</small></div><input id="cFAma" inputmode="decimal" style="width:110px;text-align:right"></div>
       <p class="meta" style="margin:16px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.75rem">Metas</p>
-      <div class="cfg"><div><b>Meta do saldo total</b><small>R$. Vazio = verde se positivo, vermelho se negativo</small></div><input id="cMTot" inputmode="decimal" style="width:110px;text-align:right"></div>
-      <div class="cfg"><div><b>Meta do saldo PicPay</b><small>R$. Vazio = verde se positivo, vermelho se negativo</small></div><input id="cMPP" inputmode="decimal" style="width:110px;text-align:right"></div>
-      <div class="cfg"><div><b>Meta de entradas do mês</b><small>R$. Vazio = média dos 3 meses anteriores</small></div><input id="cMEnt" inputmode="decimal" style="width:110px;text-align:right"></div>
-      <div class="cfg"><div><b>Meta de gastos do mês</b><small>R$. Vazio = média dos 3 meses anteriores</small></div><input id="cMSai" inputmode="decimal" style="width:110px;text-align:right"></div>
-      <div class="cfg"><div><b>Meta de poupança</b><small>% das entradas que sobra</small></div><input id="cMPou" inputmode="decimal" style="width:110px;text-align:right"></div>
+      <div class="cfg"><div><b>Meta do saldo total</b><small>R$. Vazio = verde se positivo, vermelho se negativo</small></div><div style="display:flex;gap:10px;align-items:center"><input id="cMTot" inputmode="decimal" style="width:110px;text-align:right"><label class="sw"><input type="checkbox" id="cOTot" aria-label="Meta de saldo total ativada"><span></span></label></div></div>
+      <div class="cfg"><div><b>Meta do saldo PicPay</b><small>R$. Vazio = verde se positivo, vermelho se negativo</small></div><div style="display:flex;gap:10px;align-items:center"><input id="cMPP" inputmode="decimal" style="width:110px;text-align:right"><label class="sw"><input type="checkbox" id="cOPP" aria-label="Meta de saldo PicPay ativada"><span></span></label></div></div>
+      <div class="cfg"><div><b>Meta de entradas do mês</b><small>R$. Vazio = média dos 3 meses anteriores</small></div><div style="display:flex;gap:10px;align-items:center"><input id="cMEnt" inputmode="decimal" style="width:110px;text-align:right"><label class="sw"><input type="checkbox" id="cOEnt" aria-label="Meta de entradas ativada"><span></span></label></div></div>
+      <div class="cfg"><div><b>Meta de gastos do mês</b><small>R$. Vazio = média dos 3 meses anteriores</small></div><div style="display:flex;gap:10px;align-items:center"><input id="cMSai" inputmode="decimal" style="width:110px;text-align:right"><label class="sw"><input type="checkbox" id="cOSai" aria-label="Meta de gastos ativada"><span></span></label></div></div>
+      <div class="cfg"><div><b>Meta de poupança</b><small>% das entradas que sobra</small></div><div style="display:flex;gap:10px;align-items:center"><input id="cMPou" inputmode="decimal" style="width:110px;text-align:right"><label class="sw"><input type="checkbox" id="cOPou" aria-label="Meta de poupança ativada"><span></span></label></div></div>
       <p class="meta" style="margin:16px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.75rem">Cartões visíveis</p>
       <div class="cfg" style="display:block"><b>Cartões visíveis no Painel</b><div id="cCards"></div></div>
       <div class="cfg"><div><b>Restaurar metas e faixas</b><small>Volta aos valores padrão</small></div><button class="ghost" id="cMReset" type="button">Restaurar</button></div>
@@ -1164,18 +1164,18 @@ function painel(mes){
   const cats=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
   const t3=saldosTres(),mAnt=ts.slice(2,5).filter(t=>t.r>0||t.g>0);
   const avg=f=>mAnt.length?mAnt.reduce((a,t)=>a+t[f],0)/mAnt.length:0;
-  const mEnt=PREFS.metaEnt||avg("r"),mSai=PREFS.metaSai||avg("g"),mPou=PREFS.metaPou||0;
+  const on=k=>PREFS["mOn"+k]!==false;const mEnt=on("Ent")?(PREFS.metaEnt||avg("r")):0,mSai=on("Sai")?(PREFS.metaSai||avg("g")):0,mPou=on("Pou")?(PREFS.metaPou||0):0,mTot=on("Tot")?PREFS.metaTot:0,mPP=on("PP")?PREFS.metaPP:0;
   const pou=cur.r>0?Math.round((cur.r-cur.g)/cur.r*1000)/10:null;
   const stat=(v,meta,dir)=>{if(!(meta>0)||v==null)return"";const q=dir>0?v/meta:(v>0?meta/v:9);const pc=q*100;return pc>=(PREFS.faixaV||100)?"ok":pc>=(PREFS.faixaA||70)?"warn":"bad"};
   const sign=v=>v>=0?"ok":"bad";
   const pv=(a,b)=>b>0?Math.round((a-b)/b*100):null;
   const vtxt=(a,b)=>{const p=pv(a,b);return p===null?"sem mês anterior":(p>=0?"▲ ":"▼ ")+Math.abs(p)+"% vs mês anterior"};
   const KP=[
-    ["Saldo total",brl(t3.tot),stat(t3.tot,PREFS.metaTot,1)||sign(t3.tot),"Soma dos seus bancos",PREFS.metaTot>0?"Meta: "+brl(PREFS.metaTot):"","total"],
+    ["Saldo total",brl(t3.tot),stat(t3.tot,mTot,1)||sign(t3.tot),"Soma dos seus bancos",mTot>0?"Meta: "+brl(mTot):"","total"],
     ["Entradas do mês",brl(cur.r),stat(cur.r,mEnt,1)||"",vtxt(cur.r,ant.r),mEnt>0?"Meta: "+brl(mEnt):"","ent"],
     ["Saídas do mês",brl(cur.g),stat(cur.g,mSai,-1)||"",vtxt(cur.g,ant.g),mSai>0?"Meta: "+brl(mSai):"","sai"],
     ["Taxa de poupança",pou===null?"—":pou.toLocaleString("pt-BR")+"%",pou===null?"":stat(pou,mPou,1)||(pou>=0?"ok":"bad"),"Do que entrou, quanto sobrou",mPou>0?"Meta: "+mPou.toLocaleString("pt-BR")+"%":"","pou"],
-    ["Saldo PicPay",brl(t3.pp),stat(t3.pp,PREFS.metaPP,1)||sign(t3.pp),"Conta com Open Finance",PREFS.metaPP>0?"Meta: "+brl(PREFS.metaPP):"","pp"],
+    ["Saldo PicPay",brl(t3.pp),stat(t3.pp,mPP,1)||sign(t3.pp),"Conta com Open Finance",mPP>0?"Meta: "+brl(mPP):"","pp"],
     ["Outros bancos",brl(t3.ou),sign(t3.ou),(PREFS.saldoOutIni||0)===0&&t3.ou<0?"Informe o saldo inicial em Configurações":"Fora do PicPay","","ou"]
   ];
   const kh=KP.filter(k=>!(PREFS.cartoes&&PREFS.cartoes[k[5]]===false)).map(([a,b,st,d,m])=>`<div class="kpi${st?" st-"+st:""}"><span>${a}</span><b>${b}</b><span class="vr">${d}</span>${m?`<span class="mt">${m}</span>`:""}${st?`<span class="sel st-${st}" style="margin-top:8px">${{ok:"Bom",warn:"Atenção",bad:"Ruim"}[st]}</span>`:""}</div>`).join("");
@@ -1683,7 +1683,7 @@ function resumoSemana(){
 function telaConfig(){try{diagTela()}catch(e){}
   const fill=(id,arr,v)=>{$(id).innerHTML="";arr.forEach(x=>{const o=document.createElement("option");o.value=o.textContent=x;$(id).appendChild(o)});$(id).value=v};
   fill("cfgPag",PAGS,PREFS.pagPadrao);fill("cfgPagR",PAGS_IN,PREFS.pagPadraoR);
-  $("cTema").value=PREFS.tema;$("cOcAbrir").checked=PREFS.ocultaAbrir;$("cFPic").checked=PREFS.fPicpay;$("cNAuto").checked=PREFS.notifAuto!==false;$("cFCart").checked=PREFS.fCarteira;$("cFGm").checked=PREFS.fGmail;
+  $("cTema").value=PREFS.tema;$("cOcAbrir").checked=PREFS.ocultaAbrir;$("cFPic").checked=PREFS.fPicpay;$("cNAuto").checked=PREFS.notifAuto!==false;["Tot","PP","Ent","Sai","Pou"].forEach(k=>{try{$("cO"+k).checked=PREFS["mOn"+k]!==false}catch(e){}});$("cFCart").checked=PREFS.fCarteira;$("cFGm").checked=PREFS.fGmail;
   try{$("cTA").closest(".cfg").hidden=true}catch(e){}const tl=PREFS.telas||{};["R","P","A","E","B","X","F","I"].forEach(k=>$("cT"+k).checked=tl[k]!==false);
   const tv=travaCfg();$("cTrava").value=tv.modo||"";$("cPinBox").hidden=true;$("cTrocaRow").hidden=!tv.pin||!tv.modo;
   const temBio=!!(window.Android&&typeof Android.temBiometria==="function"&&Android.temBiometria());$("cTrava").querySelector('[value="bio"]').hidden=!temBio;
@@ -1734,7 +1734,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)saiuEm=Date
 mostraTrava();agendaLembrete();
 function salvaPrefs(){desdePadrao();render();try{localStorage.setItem(KEY+"-prefs",JSON.stringify(PREFS))}catch(e){}aplicaTema();padraoPag();gravaListas();$("cMsg").textContent="Salvo.";setTimeout(()=>$("cMsg").textContent="",1500)}
 [["cTema","tema"],["cInicio","inicio"],["cfgPag","pagPadrao"],["cfgPagR","pagPadraoR"],["cFonte","fonte"],["cOrdem","ordem"],["cSem","iniSemana"],["cImp","importa"]].forEach(([id,k])=>$(id).onchange=()=>{PREFS[k]=$(id).value;salvaPrefs()});
-[["cNAuto","notifAuto"],["cSemana","semana"],["cAuto","auto"],["cConf","confirma"],["cPriv","privado"],["cOnde","onde"],["cAcum","acumula"],["cGmail","gmail"],["cOcAbrir","ocultaAbrir"],["cFPic","fPicpay"],["cFCart","fCarteira"],["cFGm","fGmail"],["cPorDia","porDia"],["cAutoApr","autoAprova"]].forEach(([id,k])=>$(id).onchange=()=>{PREFS[k]=$(id).checked;salvaPrefs()});
+[["cOTot","mOnTot"],["cOPP","mOnPP"],["cOEnt","mOnEnt"],["cOSai","mOnSai"],["cOPou","mOnPou"],["cNAuto","notifAuto"],["cSemana","semana"],["cAuto","auto"],["cConf","confirma"],["cPriv","privado"],["cOnde","onde"],["cAcum","acumula"],["cGmail","gmail"],["cOcAbrir","ocultaAbrir"],["cFPic","fPicpay"],["cFCart","fCarteira"],["cFGm","fGmail"],["cPorDia","porDia"],["cAutoApr","autoAprova"]].forEach(([id,k])=>$(id).onchange=()=>{PREFS[k]=$(id).checked;salvaPrefs();if(/^mOn/.test(k)){try{render()}catch(e){}}});
 try{matchMedia("(prefers-color-scheme: light)").addEventListener("change",aplicaTema)}catch(e){}
 // ---------- Busca ----------
 function busca(){
@@ -1780,7 +1780,7 @@ function conferir(){
 const CARTOES=[["total","Saldo total"],["ent","Entradas do mês"],["sai","Saídas do mês"],["pou","Taxa de poupança"],["pp","Saldo PicPay"],["ou","Outros bancos"]];
 function montaCards(){$("cCards").innerHTML=CARTOES.map(([k,n])=>`<div class="cfg" style="margin:0"><div>${n}</div><label class="sw"><input type="checkbox" aria-label="${n}" data-c="${k}" ${PREFS.cartoes&&PREFS.cartoes[k]===false?"":"checked"}><span></span></label></div>`).join("");$("cCards").querySelectorAll("input").forEach(i=>i.onchange=()=>{PREFS.cartoes={...(PREFS.cartoes||{}),[i.dataset.c]:i.checked};salvaPrefs();render()})}
 $("cGrao").onchange=()=>{PREFS.grao=$("cGrao").checked;salvaPrefs();aplicaTema()};
-$("cMReset").onclick=()=>{Object.assign(PREFS,{metaEnt:0,metaSai:0,metaPou:20,metaTot:0,metaPP:0,faixaV:100,faixaA:70,cartoes:{},grao:true});salvaPrefs();aplicaTema();telaConfig();render()};
+$("cMReset").onclick=()=>{Object.assign(PREFS,{mOnTot:true,mOnPP:true,mOnEnt:true,mOnSai:true,mOnPou:true,metaEnt:0,metaSai:0,metaPou:20,metaTot:0,metaPP:0,faixaV:100,faixaA:70,cartoes:{},grao:true});salvaPrefs();aplicaTema();telaConfig();render()};
 [["cMTot","metaTot"],["cMPP","metaPP"],["cMEnt","metaEnt"],["cMSai","metaSai"],["cMPou","metaPou"],["cFVer","faixaV"],["cFAma","faixaA"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)&&n>=0?n:(PREFS_PADRAO[k]||0);$(id).value=PREFS[k]?fmtPct(PREFS[k],2):"";salvaPrefs();render()});
 function abreExterno(u){try{if(window.Android&&typeof Android.abrirUrl==="function")Android.abrirUrl(u);else window.open(u,"_blank","noopener")}catch(e){}}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"]');if(a&&window.Android&&typeof Android.abrirUrl==="function"){e.preventDefault();abreExterno(a.href)}});
