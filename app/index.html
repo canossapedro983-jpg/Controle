@@ -540,7 +540,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
       <b>Diagnóstico</b><p class="meta" style="margin:4px 0 10px">Mostra as últimas notificações com valor que o app viu e o que fez com cada uma. Fica só neste celular.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="dTeste" type="button">Enviar notificação de teste</button><button class="ghost" id="dLimpa" type="button">Limpar</button></div>
       <p class="meta" id="dMsg" role="status"></p><ul id="dLista" style="font-size:.85rem"></ul></div></section>
-    <section class="panel" style="margin-top:16px"><h2>Banco (PicPay)</h2><p class="meta" style="margin:0 0 12px" id="bcTxt">O app busca o que a Pluggy já pegou do PicPay a cada 5 minutos. A Pluggy atualiza o banco sozinha uma vez por dia.</p>
+    <section class="panel" id="bcBox" hidden style="margin-top:16px"><h2>Banco (PicPay)</h2><p class="meta" style="margin:0 0 12px" id="bcTxt">O app busca o que a Pluggy já pegou do PicPay a cada 5 minutos. A Pluggy atualiza o banco sozinha uma vez por dia.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="bcSync" type="button" style="min-height:44px">Sincronizar agora</button><button class="ghost" id="bcPluggy" type="button" style="min-height:44px">Abrir Meu Pluggy (atualizar o banco)</button></div>
       <p class="meta" id="bcMsg" role="status"></p></section>
     <section class="panel" style="margin-top:16px"><h2>Backup e conta</h2><p class="meta" style="margin:0 0 12px">Guarda todos os lançamentos e listas num arquivo. Serve para levar seus dados para outro lugar.</p>
@@ -1783,7 +1783,7 @@ $("cMReset").onclick=()=>{Object.assign(PREFS,{metaEnt:0,metaSai:0,metaPou:20,me
 [["cMTot","metaTot"],["cMPP","metaPP"],["cMEnt","metaEnt"],["cMSai","metaSai"],["cMPou","metaPou"],["cFVer","faixaV"],["cFAma","faixaA"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)&&n>=0?n:(PREFS_PADRAO[k]||0);$(id).value=PREFS[k]?fmtPct(PREFS[k],2):"";salvaPrefs();render()});
 function abreExterno(u){try{if(window.Android&&typeof Android.abrirUrl==="function")Android.abrirUrl(u);else window.open(u,"_blank","noopener")}catch(e){}}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"]');if(a&&window.Android&&typeof Android.abrirUrl==="function"){e.preventDefault();abreExterno(a.href)}});
-$("bcPluggy").onclick=()=>abreExterno("https://meu.pluggy.ai");
+$("bcPluggy").onclick=()=>abreExterno("https://meu.pluggy.ai/connections/36f4e0cf-6c91-4a6a-9f63-793d81ec88d4");
 $("bcSync").onclick=async()=>{const m=$("bcMsg");m.textContent="Sincronizando…";
   try{const sb=window._SB;if(!sb||OFFLINE)throw new Error("sem conexão com a conta");const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("entre na conta");
     const r=await fetch(SB_URL+"/functions/v1/sync-pluggy",{method:"POST",signal:AbortSignal.timeout(60000),headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({dias:7})});
@@ -2221,7 +2221,7 @@ if(OFFLINE){msgFila();$("online").onclick=()=>AND.irOnline()}
       S={items:its,budget:bud};if(lis)S.listas=lis;save();
       if(AND)try{AND.salvarCache(JSON.stringify(S))}catch(e){}
       if(lis){aplicaListas(lis);if(!$("vE").hidden)editor()}
-      syncMsg("Sincronizado com sua conta"+bancoTxt());render();try{subirNotifs();atualizaAprovar()}catch(e){}
+      try{$("bcBox").hidden=!BANCO}catch(e){}syncMsg("Sincronizado com sua conta"+bancoTxt());render();try{subirNotifs();atualizaAprovar()}catch(e){}
       if(!window._gIni){window._gIni=1;setTimeout(()=>buscarGmail(false),1500)}
     },()=>syncMsg("Sincronização interrompida. Recarregue a página."));
   }catch(e){syncMsg("Salvo só neste aparelho")}
