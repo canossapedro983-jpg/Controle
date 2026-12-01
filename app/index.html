@@ -886,7 +886,7 @@ function aba(x){
   const menu=x==="M"||!NOMES[x];
   $("menu").hidden=!menu;$("home").hidden=menu;if(menu)$("topoT").textContent="Mais";
   ["L","R","P","A","E","C","B","X","F","I"].forEach(k=>$("v"+k).hidden=menu||k!==x);$("gear").hidden=x==="C";$("lupa").hidden=x==="B";if(x==="B"){busca();setTimeout(()=>$("bQ").focus(),50)}if(x==="X"&&!$("xMes").value)$("xMes").value=$("mes").value;
-  if(!menu){$("topoT").textContent=NOMES[x];if(x==="A")setTimeout(()=>atualizaAprovar());if(x==="E")editor();if(x==="C")telaConfig();if(x==="F")telaFixas();if(x==="I"){telaInvest();carregaSeries()}}
+  if(!menu){$("topoT").textContent=(x==="P"&&$("pDash")&&!$("pDash").hidden)?"Dashboard Principal":NOMES[x];if(x==="A")setTimeout(()=>atualizaAprovar());if(x==="E")editor();if(x==="C")telaConfig();if(x==="F")telaFixas();if(x==="I"){telaInvest();carregaSeries()}}
   try{localStorage.setItem(KEY+"-aba",menu?"M":x)}catch(e){}
   window.scrollTo(0,0);
 }
