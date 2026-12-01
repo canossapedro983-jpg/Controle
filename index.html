@@ -2313,7 +2313,8 @@ function telaLogin(SB){
     else{const alvo=(matchMedia("(min-width:900px)").matches?"bnM":map[x])||"bnM";$(alvo).setAttribute("aria-current","page")}
     $("bnR").hidden=$("tabP").hidden;$("lupa").hidden=$("tabB").hidden;
   }
-  const _aba=aba;aba=function(x){_aba(x);navSync()};
+  function atualizaSync(){try{const e=$("sync");if(!e||!/^Sincronizado/.test(e.textContent))return;e.textContent="Sincronizado com sua conta"+bancoTxt();const bs=bancoSaldoTxt();if(bs&&$("bcTxt"))$("bcTxt").textContent=bs}catch(_){}}
+  const _aba=aba;aba=function(x){_aba(x);navSync();atualizaSync()};
   const _tm=telasMenu;telasMenu=function(){_tm();navSync()};
   document.querySelectorAll("#bnav [data-ir]").forEach(b=>b.onclick=()=>{aba(b.dataset.ir);if(b.dataset.pv){const t=document.querySelector('#pSeg button[data-pv="'+b.dataset.pv+'"]');if(t)t.click()}});
   // selo de pendências do Aprovar também no botão "Mais"
