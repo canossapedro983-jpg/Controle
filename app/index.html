@@ -1792,7 +1792,7 @@ $("cMReset").onclick=()=>{Object.assign(PREFS,{mOnTot:true,mOnPP:true,mOnEnt:tru
 [["cMTot","metaTot"],["cMPP","metaPP"],["cMEnt","metaEnt"],["cMSai","metaSai"],["cMPou","metaPou"],["cFVer","faixaV"],["cFAma","faixaA"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)&&n>=0?n:(PREFS_PADRAO[k]||0);$(id).value=PREFS[k]?fmtPct(PREFS[k],2):"";salvaPrefs();render()});
 function abreExterno(u){try{if(window.Android&&typeof Android.abrirUrl==="function")Android.abrirUrl(u);else window.open(u,"_blank","noopener")}catch(e){}}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"]');if(a&&window.Android&&typeof Android.abrirUrl==="function"){e.preventDefault();abreExterno(a.href)}});
-$("bcPluggy").onclick=()=>abreExterno("https://meu.pluggy.ai/connections/36f4e0cf-6c91-4a6a-9f63-793d81ec88d4");
+$("bcPluggy").onclick=()=>abreExterno("https://meu.pluggy.ai/connections/d62b8f7a-130f-4b5e-8e01-824c0d1a288f");
 $("bcSync").onclick=async()=>{const m=$("bcMsg");m.textContent="Sincronizando…";
   try{const sb=window._SB;if(!sb||OFFLINE)throw new Error("sem conexão com a conta");const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("entre na conta");
     const r=await fetch(SB_URL+"/functions/v1/sync-agora",{method:"POST",signal:AbortSignal.timeout(60000),headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({dias:7})});
