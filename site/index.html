@@ -839,6 +839,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let COL=null;
 const docId=id=>"i_"+String(id).replace(/[^0-9A-Za-z]/g,"_");
 let BANCO=null;
+function calibraBanco(){if(!BANCO||typeof BANCO.saldo_banco!=="number"||!BANCO.banco_em||PREFS.bancoAuto===false||PREFS.bancoCal===BANCO.banco_em)return;const net=saldoHoje()-(PREFS.saldoIni||0);PREFS.saldoIni=Math.round((BANCO.saldo_banco-net)*100)/100;PREFS.bancoCal=BANCO.banco_em;try{localStorage.setItem(KEY+"-prefs",JSON.stringify(PREFS))}catch(e){}try{gravaListas()}catch(e){}}
 function bancoSaldoTxt(){if(!BANCO||typeof BANCO.saldo_banco!=="number")return"";const q=BANCO.banco_em?new Date(BANCO.banco_em):null;const h=q&&!isNaN(q)?q.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"}):"hora desconhecida";return"Saldo que o banco informou: "+brl(BANCO.saldo_banco)+" (banco atualizado em "+h+"). Pode estar atrasado: o banco atualiza 1 vez por dia. Compare com o app do PicPay."}
 function bancoTxt(){if(!BANCO||!BANCO.em)return"";const m=Math.round((Date.now()-Date.parse(BANCO.em))/60000);if(BANCO.ok===false)return" · ⚠ Banco com erro";if(m>360)return" · ⚠ Banco parado há "+Math.round(m/60)+" h";return" · Banco: ok"}
 function syncMsg(t){const e=document.getElementById("sync");if(e)e.textContent=t}
@@ -2304,7 +2305,7 @@ function telaLogin(SB){
       S={items:its,budget:bud};if(lis)S.listas=lis;save();
       if(AND)try{AND.salvarCache(JSON.stringify(S))}catch(e){}
       if(lis){aplicaListas(lis);if(!$("vE").hidden)editor()}
-      try{$("bcBox").hidden=!BANCO;const bs=bancoSaldoTxt();if(bs)$("bcTxt").textContent=bs}catch(e){}syncMsg("Sincronizado com sua conta"+bancoTxt());render();try{subirNotifs();atualizaAprovar()}catch(e){}
+      try{calibraBanco()}catch(e){}try{$("bcBox").hidden=!BANCO;const bs=bancoSaldoTxt();if(bs)$("bcTxt").textContent=bs}catch(e){}syncMsg("Sincronizado com sua conta"+bancoTxt());render();try{subirNotifs();atualizaAprovar()}catch(e){}
       if(!window._gIni){window._gIni=1;setTimeout(()=>buscarGmail(false),1500)}
     },()=>syncMsg("Sincronização interrompida. Recarregue a página."));
   }catch(e){syncMsg("Sem conexão com o servidor. Salvo só neste aparelho.")}
@@ -2321,7 +2322,7 @@ function telaLogin(SB){
     ["bnPR","bnPD"].forEach(id=>$(id).removeAttribute("aria-current"));
     if(x==="P"){const pd=$("pDash")&&!$("pDash").hidden;if(matchMedia("(min-width:900px)").matches)$(pd?"bnPD":"bnPR").setAttribute("aria-current","page");else $("bnR").setAttribute("aria-current","page")}
     else{const alvo=(matchMedia("(min-width:900px)").matches?"bnM":map[x])||"bnM";$(alvo).setAttribute("aria-current","page")}
-    $("bnR").hidden=$("tabP").hidden;$("lupa").hidden=$("tabB").hidden;
+    $("bnR").hidden=false;$("lupa").hidden=$("tabB").hidden;
   }
   function atualizaSync(){try{const e=$("sync");if(!e||!/^Sincronizado/.test(e.textContent))return;e.textContent="Sincronizado com sua conta"+bancoTxt();const bs=bancoSaldoTxt();if(bs&&$("bcTxt"))$("bcTxt").textContent=bs}catch(_){}}
   const _aba=aba;aba=function(x){_aba(x);navSync();atualizaSync()};
