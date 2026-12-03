@@ -199,6 +199,7 @@ textarea{width:100%;background:var(--surface);border:1px solid var(--line);paddi
 .barra1{align-items:flex-start}
 .barra #home{display:none}
 .tit .kicker{display:block;font:600 .75rem var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--in)}
+.tit button.kicker{background:none;border:0;padding:6px 0;min-height:44px;margin:-6px 0 -10px;cursor:pointer;text-align:left}
 .tit h2{font-size:1.85rem!important;line-height:1.1;margin:2px 0 2px!important;font-weight:600}
 .barra .home{width:44px;height:44px;border-radius:14px}
 .mesnav{margin-top:12px}
@@ -438,7 +439,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
   <header class="barra" id="topo">
     <div class="barra1">
       <button class="home" id="home" type="button" aria-label="Voltar ao menu" data-tip="Abrir menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <div class="tit"><span class="kicker">Open Finance</span><h2 id="topoT">Lançamentos</h2><small id="sync">Salvo só neste aparelho</small></div>
+      <div class="tit"><button type="button" class="kicker" id="kickR" aria-label="Open Finance, voltar para o Resumo">Open Finance</button><h2 id="topoT">Lançamentos</h2><small id="sync">Salvo só neste aparelho</small></div>
       <button class="home" id="olho" type="button" aria-label="Esconder valores" data-tip="Esconder valores" aria-pressed="false"></button><button class="home" id="gear" type="button" aria-label="Abrir configurações" data-tip="Abrir configurações"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
     <div class="mesnav">
@@ -903,7 +904,7 @@ function aba(x){
   window.scrollTo(0,0);
 }
 $("home").onclick=()=>aba("M");
-$("tabL").onclick=()=>aba("L");$("tabP").onclick=()=>aba("P");$("tabR").onclick=()=>aba("R");$("tabA").onclick=()=>aba("A");$("tabA").hidden=true;$("tabE").onclick=()=>aba("E");$("tabC").onclick=()=>aba("C");$("tabB").onclick=()=>aba("B");$("tabX").onclick=()=>aba("X");$("tabF").onclick=()=>aba("F");$("lupa").onclick=()=>aba("B");$("gear").onclick=()=>aba("C");
+$("kickR").onclick=()=>{aba("P");const b=document.querySelector('#pSeg button[data-pv="res"]');if(b)b.click()};$("tabL").onclick=()=>aba("L");$("tabP").onclick=()=>aba("P");$("tabR").onclick=()=>aba("R");$("tabA").onclick=()=>aba("A");$("tabA").hidden=true;$("tabE").onclick=()=>aba("E");$("tabC").onclick=()=>aba("C");$("tabB").onclick=()=>aba("B");$("tabX").onclick=()=>aba("X");$("tabF").onclick=()=>aba("F");$("lupa").onclick=()=>aba("B");$("gear").onclick=()=>aba("C");
 
 
 // ---- Agente (Claude) ----
