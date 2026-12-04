@@ -36,6 +36,17 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opa
 @keyframes pdots{0%{content:""}25%{content:"."}50%{content:".."}75%,100%{content:"..."}}
 @keyframes pisca{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes pula{to{transform:translateY(-4px)}}
+.agHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#agFab{display:none}#agFechar{display:none}
+@media(max-width:899px){
+ #agFab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:40;width:56px;height:56px;border-radius:20px;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.4);padding:0;min-height:0}
+ #agFab[hidden]{display:none}#agFab:active{transform:scale(.94)}
+ body>#agente{position:fixed;left:0;right:0;bottom:0;z-index:45;margin:0!important;max-height:82vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.45);transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+ body>#agente.aberto{transform:none;visibility:visible;transition:transform .25s ease}
+ body>#agente #gLog{max-height:34vh!important}
+ body>#agente #agFechar{display:inline-block;min-height:40px}
+}
+@media(max-width:899px) and (prefers-reduced-motion:reduce){body>#agente,body>#agente.aberto{transition:none}}
 .balao{position:relative;background:var(--track);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:.88rem;color:var(--muted);margin-bottom:10px;min-width:0}
 @media(prefers-reduced-motion:reduce){.fin,.fin .olhos,.fin .ant,.pdots::after{animation:none!important}}
 html{font-size:16px;scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -656,8 +667,9 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
     <p class="meta" style="margin:0 0 12px">A cor mostra como cada valor está em relação à sua meta (Configurações).</p>
     <div class="kpis" id="kpis"></div>
     <section class="panel" style="margin-top:16px"><h2>Destaques do período</h2><ul id="dest"></ul></section>
+    <div id="agSlot"></div>
     <section class="panel" id="agente" style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
-      <h2 style="margin:0">Pergunte ao Open Finance</h2>
+      <div class="agHead"><h2 style="margin:0">Pergunte ao Open Finance</h2><button type="button" class="ghost" id="agFechar">Fechar</button></div>
       <p class="meta" style="margin:0">Respostas geradas por IA (Google Gemini) a partir dos totais das suas contas, sem nomes de lojas. Podem conter erros. <a href="https://canossapedro983-jpg.github.io/Controle/legal/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
       <div id="gLog" role="log" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;min-height:96px;max-height:46vh;overflow-y:auto"></div>
       <div style="display:flex;flex-direction:column;gap:0;position:relative">
@@ -774,6 +786,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
   <button class="bn" type="button" data-ir="M" id="bnM"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span>Mais</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><i id="maisBadge" class="nb" hidden></i></button>
 </nav>
 
+<button type="button" id="agFab" aria-label="Abrir o Fin, assistente de IA" aria-expanded="false" aria-controls="agente"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M12 8.5v5M9.5 11h5"/></svg></button>
 <div id="folha" hidden>
   <div class="veu" id="veu"></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Novo lançamento" id="sheet">
@@ -1121,6 +1134,12 @@ async function gPergunta(q){
   f.classList.remove("pensa");$("gBalao").textContent="Pronto! Quer saber mais alguma coisa?";$("gLog").scrollTop=1e9;
 }
 document.querySelectorAll("#pSeg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#pSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("pRes").hidden=b.dataset.pv!=="res";$("pDash").hidden=b.dataset.pv!=="dash";aba("P")});
+(()=>{const ag=$("agente"),fab=$("agFab"),slot=$("agSlot"),mq=matchMedia("(max-width:899px)");
+ const abre=v=>{ag.classList.toggle("aberto",v);fab.hidden=v;fab.setAttribute("aria-expanded",String(v));if(v){try{$("gQ").focus({preventScroll:true})}catch(e){}}else if(document.activeElement&&ag.contains(document.activeElement))fab.focus()};
+ const pos=()=>{if(mq.matches){if(ag.parentNode!==document.body)document.body.appendChild(ag)}else{ag.classList.remove("aberto");fab.hidden=false;fab.setAttribute("aria-expanded","false");if(ag.parentNode!==slot.parentNode)slot.parentNode.insertBefore(ag,slot.nextSibling)}};
+ fab.onclick=()=>abre(true);$("agFechar").onclick=()=>abre(false);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ag.classList.contains("aberto"))abre(false)});
+ (mq.addEventListener?mq.addEventListener("change",pos):mq.addListener(pos));pos();window.abreFin=()=>abre(true)})();
 $("gForm").onsubmit=e=>{e.preventDefault();gPergunta($("gQ").value)};
 $("gSug").innerHTML=["O que devo olhar no painel?","Por que meu saldo é esse?","Por que gastei esse valor?","Qual meu saldo?","Quanto gastei este mês?","Onde gastei mais?","Maiores gastos do mês","Comparar com o mês passado","Como vai fechar o mês?","Transferências entre minhas contas"].map(t=>`<button type="button" class="ghost">${t}</button>`).join("");
 $("gSug").querySelectorAll("button").forEach(b=>{b.setAttribute("role","menuitem");b.onclick=()=>{gFechaMenu();gPergunta(b.textContent)}});
