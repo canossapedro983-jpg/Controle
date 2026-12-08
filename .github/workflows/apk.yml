@@ -5,8 +5,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GASTOS_KS_PASS: ${{ secrets.GASTOS_KS_PASS }}
     steps:
       - uses: actions/checkout@v4
+      - name: Confere a senha da chave de assinatura
+        run: test -n "$GASTOS_KS_PASS" || { echo 'Falta o segredo GASTOS_KS_PASS'; exit 1; }
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4

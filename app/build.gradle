@@ -3,7 +3,7 @@ android{
   namespace 'br.gastos.app'
   compileSdk 34
   defaultConfig{applicationId 'br.gastos.app';minSdk 24;targetSdk 34;versionCode 23;versionName "5.7"}
-  signingConfigs{fixa{storeFile file('gastos.jks');storePassword 'gastos123';keyAlias 'gastos';keyPassword 'gastos123'}}
+  signingConfigs{fixa{storeFile file('gastos.jks');storePassword System.getenv('GASTOS_KS_PASS');keyAlias 'gastos';keyPassword System.getenv('GASTOS_KS_PASS')}}
   buildTypes{debug{signingConfig signingConfigs.fixa}}
   compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}
 }
