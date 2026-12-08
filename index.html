@@ -47,6 +47,7 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
 .seg button[aria-pressed="true"].s-in{background:var(--in);color:#fff}
 .btn{width:100%;margin-top:16px;min-height:46px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
 .ghost{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;min-height:36px;padding:0 10px;cursor:pointer}
+.ghost.perigo{border-color:var(--out);color:var(--out);font-weight:700}
 .bar{height:10px;border-radius:99px;background:var(--track);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--in);transition:width .3s}
 .bar i.warn{background:var(--warn)}.bar i.over{background:var(--out)}
@@ -243,7 +244,15 @@ function render(){
     li.innerHTML=`<span class="dot" style="background:var(--${i.tipo})"></span><div class="d"><span></span><small>${i.pag?i.pag+" · ":""}${d}/${m}/${y}</small></div><span class="v ${i.tipo}">${i.tipo==="in"?"+":"−"} ${brl(i.valor)}</span>`;
     li.querySelector(".d span").textContent=i.desc;
     const b=document.createElement("button");b.className="ghost";b.textContent="Excluir";b.setAttribute("aria-label","Excluir "+i.desc);
-    b.onclick=()=>{S.items=S.items.filter(x=>x.id!==i.id);save();render()};
+    // Exclusão em dois toques: confirm() não funciona no WebView do APK (sem onJsConfirm), então não usamos.
+    b.onclick=()=>{
+      if(!b.classList.contains("perigo")){
+        b.classList.add("perigo");b.textContent="Confirmar";
+        setTimeout(()=>{if(b.isConnected){b.classList.remove("perigo");b.textContent="Excluir"}},3000);
+        return;
+      }
+      S.items=S.items.filter(x=>x.id!==i.id);save();render();
+    };
     li.appendChild(b);ul.appendChild(li);
   });
 }
