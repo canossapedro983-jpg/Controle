@@ -1096,6 +1096,13 @@ function agenteLocal(raw){
   if(/quantas|quantos/.test(q)){
     const a=saidas(P);return"Foram "+a.length+" gasto(s) "+(desc?desc+" ":"")+P.rot+", somando "+brl(soma(a))+".";
   }
+  // estabelecimento de maior gasto (usa o mesmo agrupamento de nomes do relatório)
+  if(/estabelec|\bloja|\blugar|onde (eu )?mais (gast|compr)/.test(q)&&!lojas.length){
+    const a=saidas(P),tot=soma(a);
+    if(!a.length)return"Não achei gastos "+(desc?desc+" ":"")+P.rot+".";
+    const [nome,o]=rankLojas(a,"v")[0];
+    return"Você mais gastou em "+nome+" "+P.rot+": "+brl(o.v)+" em "+o.n+" compra(s), "+Math.round(o.v/tot*100)+"% de "+brl(tot)+" gastos no período.";
+  }
   // categorias / onde gastei
   if(/categoria|onde (eu )?gast|em que (eu )?gast|distribu|por categoria/.test(q)||(/gast/.test(q)&&!cats.length&&!lojas.length&&!pag&&/principal|mais/.test(q))){
     const a=saidas(P),tot=soma(a);if(!a.length)return"Não achei gastos "+P.rot+".";
@@ -1848,10 +1855,10 @@ function mapaLojas(nomes){
   const mapa=new Map();base.forEach((k,n)=>mapa.set(n,destino(k)));return mapa;
 }
 // Ranking "Onde você mais comprou": soma as variações do mesmo lugar e mostra o nome mais usado
-function rankLojas(arr){
+function rankLojas(arr,por="n"){
   const mapa=mapaLojas(arr.map(i=>i.desc.trim()));const o={};
   arr.forEach(i=>{const raw=i.desc.trim(),k=mapa.get(raw)||raw;const x=o[k]||(o[k]={v:0,n:0,nomes:{}});x.v+=i.valor;x.n++;x.nomes[raw]=(x.nomes[raw]||0)+1});
-  return Object.values(o).map(x=>[Object.entries(x.nomes).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length)[0][0],{v:x.v,n:x.n}]).sort((a,b)=>b[1].n-a[1].n||b[1].v-a[1].v).slice(0,10);
+  return Object.values(o).map(x=>[Object.entries(x.nomes).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length)[0][0],{v:x.v,n:x.n}]).sort((a,b)=>por==="v"?(b[1].v-a[1].v||b[1].n-a[1].n):(b[1].n-a[1].n||b[1].v-a[1].v)).slice(0,10);
 }
 // Total de gastos dos últimos n meses, terminando no mês do relatório
 function evolucaoMeses(mes,n=6){const [y,m]=mes.split("-").map(Number),out=[];
