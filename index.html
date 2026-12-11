@@ -1687,8 +1687,8 @@ let estP="m";
 document.querySelectorAll("#estPer button").forEach(b=>b.onclick=()=>{estP=b.dataset.v;document.querySelectorAll("#estPer button").forEach(o=>o.setAttribute("aria-pressed",o===b));estabelecimentos()});
 function estabelecimentos(){
   const sec=$("estLista").closest("section");if(sec)sec.hidden=!PREFS.onde;if(!PREFS.onde)return;
-  const mes=$("mes").value,g={};
-  S.items.forEach(i=>{if(i.tipo!=="out"||(estP==="m"&&i.data.slice(0,7)!==mes))return;const k=i.desc.trim();if(!k||oculta(k))return;const n=semAc(k);
+  const mes=$("mes").value,g={},mapaL=mapaLojas(S.items.map(i=>i.desc.trim()));
+  S.items.forEach(i=>{if(i.tipo!=="out"||(estP==="m"&&i.data.slice(0,7)!==mes))return;const k=i.desc.trim();if(!k||oculta(k))return;const n=mapaL.get(k)||semAc(k);
     if(!g[n])g[n]={nome:k,n:0,v:0,cat:i.cat,ult:i.data};const o=g[n];o.n++;o.v+=i.valor;if(i.data>=o.ult){o.ult=i.data;o.nome=k;o.cat=i.cat}});
   const top=Object.values(g).sort((a,b)=>b.n-a.n||b.v-a.v).slice(0,10);
   const ul=$("estLista");ul.innerHTML="";
@@ -1837,7 +1837,32 @@ $("bcSync").onclick=async()=>{const m=$("bcMsg");m.textContent="Sincronizando…
 [["cSIni","saldoIni"],["cSOut","saldoOutIni"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)?n:0;$(id).value=fmtPct(PREFS[k],2);salvaPrefs();render()});
 $("cbAbrir").onclick=()=>{$("cbBox").hidden=!$("cbBox").hidden;if(!$("cbBox").hidden){conferir();$("cbVal").focus()}};
 {const v=$("cbVal");v.addEventListener("input",()=>{const d=v.value.replace(/\D/g,"");if(d.length>11)v.value=d.slice(0,11);mascara(v);conferir()});}
-// ---------- Relatório ----------
+// ---------- Relatório: estabelecimentos e gráficos ----------
+// Mesmo lugar, nomes diferentes: caixa, acento, sufixo jurídico (Ltda, Me, EIRELI...) e nome cortado pelo banco.
+const chaveLoja=t=>semAc(String(t||"")).replace(/[.,\-\/*_]/g," ").replace(/\b(ltda|me|mei|eireli|epp|sa)\b/g," ").replace(/\s+/g," ").trim();
+function mapaLojas(nomes){
+  const base=new Map();nomes.forEach(n=>{const k=chaveLoja(n);if(k)base.set(n,k)});
+  const chaves=[...new Set(base.values())];
+  // nome cortado ("supermercado da famil") vai para a versão completa ("supermercado da famili")
+  const destino=k=>{const maior=chaves.filter(o=>o!==k&&o.length>k.length&&o.startsWith(k)&&k.length>=12).sort((a,b)=>a.length-b.length)[0];return maior?destino(maior):k};
+  const mapa=new Map();base.forEach((k,n)=>mapa.set(n,destino(k)));return mapa;
+}
+// Ranking "Onde você mais comprou": soma as variações do mesmo lugar e mostra o nome mais usado
+function rankLojas(arr){
+  const mapa=mapaLojas(arr.map(i=>i.desc.trim()));const o={};
+  arr.forEach(i=>{const raw=i.desc.trim(),k=mapa.get(raw)||raw;const x=o[k]||(o[k]={v:0,n:0,nomes:{}});x.v+=i.valor;x.n++;x.nomes[raw]=(x.nomes[raw]||0)+1});
+  return Object.values(o).map(x=>[Object.entries(x.nomes).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length)[0][0],{v:x.v,n:x.n}]).sort((a,b)=>b[1].n-a[1].n||b[1].v-a[1].v).slice(0,10);
+}
+// Total de gastos dos últimos n meses, terminando no mês do relatório
+function evolucaoMeses(mes,n=6){const [y,m]=mes.split("-").map(Number),out=[];
+  for(let k=n-1;k>=0;k--){const d=new Date(y,m-1-k,1),ym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+    out.push({lbl:MESC[d.getMonth()].slice(0,3),v:S.items.filter(i=>i.tipo==="out"&&i.data.slice(0,7)===ym).reduce((s,i)=>s+i.valor,0)})}
+  return out}
+// Gráfico de barras horizontais em HTML puro: lista de [nome, valor, cor]
+function barrasH(lista,tot){return lista.map(([n,v,c])=>`<div class="br"><span class="bn">${esc(n)}</span><span class="bt"><i style="width:${tot?Math.max(1,Math.round(v/tot*100)):0}%;background:${c}"></i></span><span class="bv">${brl(v)} · ${tot?Math.round(v/tot*100):0}%</span></div>`).join("")}
+// Gráfico de colunas em SVG (sem dependências)
+function colunasSVG(serie){const W=600,H=170,mx=Math.max(1,...serie.map(s=>s.v)),cw=W/serie.length;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gastos dos últimos 6 meses" style="width:100%;height:auto">`+serie.map((s,k)=>{const bh=Math.round(s.v/mx*(H-44)),x=k*cw+cw*0.2,w=cw*0.6,base=H-20,cx=(x+w/2).toFixed(1);return `<rect x="${x.toFixed(1)}" y="${base-bh}" width="${w.toFixed(1)}" height="${bh}" rx="3" fill="#16241D"/><text x="${cx}" y="${base-bh-5}" text-anchor="middle" font-size="11" fill="#5D6B64">${s.v?brl(s.v):"—"}</text><text x="${cx}" y="${H-5}" text-anchor="middle" font-size="12" fill="#5D6B64">${s.lbl}</text>`}).join("")+`</svg>`}
 function dadosRelatorio(mes){
   const its=S.items.filter(i=>i.data.slice(0,7)===mes).sort((a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")));
   const g=its.filter(i=>i.tipo==="out"),r=its.filter(i=>i.tipo==="in");
@@ -1847,7 +1872,7 @@ function dadosRelatorio(mes){
   const [y,m]=mes.split("-").map(Number);const pm=iso(new Date(y,m-2,1)).slice(0,7);
   const tgAnt=S.items.filter(i=>i.tipo==="out"&&i.data.slice(0,7)===pm).reduce((s,i)=>s+i.valor,0);
   const dias=new Date(y,m,0).getDate();const ate=mes===today().slice(0,7)?Number(today().slice(8)):dias;
-  return{mes,nome:MESL[m-1][0].toUpperCase()+MESL[m-1].slice(1)+" de "+y,its,g,r,tg,tr,ant,cats:grupo(g,i=>i.cat),pags:grupo(its.filter(i=>i.tipo!=="tr"),i=>i.pag),lojas:grupo(g,i=>i.desc.trim()).sort((a,b)=>b[1].n-a[1].n||b[1].v-a[1].v).slice(0,10),tgAnt,media:tg/Math.max(1,ate),maior:g.slice().sort((a,b)=>b.valor-a.valor)[0]};
+  return{mes,nome:MESL[m-1][0].toUpperCase()+MESL[m-1].slice(1)+" de "+y,its,g,r,tg,tr,ant,cats:grupo(g,i=>i.cat),pags:grupo(its.filter(i=>i.tipo!=="tr"),i=>i.pag),lojas:rankLojas(g),tgAnt,media:tg/Math.max(1,ate),maior:g.slice().sort((a,b)=>b.valor-a.valor)[0]};
 }
 function htmlRelatorio(D){
   const e=esc,pc=(v,t)=>t?Math.round(v/t*100)+"%":"—";
@@ -1859,14 +1884,15 @@ h1{font-size:22px;margin:0}h2{font-size:16px;margin:28px 0 8px;border-bottom:2px
 .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.k div{border:1px solid #D6DED9;border-radius:10px;padding:10px 12px}.k span{display:block;color:#5D6B64;font-size:12px}.k b{font-size:18px}
 .in{color:#1B7F4F}.out{color:#C23B32}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #E1E8E3}th{background:#F3F6F4;font-size:12px;color:#5D6B64}td.n,th.n{text-align:right;white-space:nowrap}
 .pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.rod{color:#5D6B64;font-size:12px;margin-top:28px}@media print{body{padding:0}h2{break-after:avoid}tr{break-inside:avoid}}
+.br{display:grid;grid-template-columns:150px 1fr 170px;gap:10px;align-items:center;margin:6px 0;font-size:13px}.bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt{background:#EEF2EF;border-radius:4px;height:10px;overflow:hidden}.bt i{display:block;height:100%}.bv{text-align:right;color:#5D6B64;white-space:nowrap}
 </style></head><body>
 <h1>Relatório de ${e(D.nome)}</h1><p class="sub">Open Finance · gerado em ${br(today())}/${today().slice(0,4)}</p>
 <div class="k"><div><span>Receitas</span><b class="in">${brl(D.tr)}</b></div><div><span>Gastos</span><b class="out">${brl(D.tg)}</b></div><div><span>Resultado do mês</span><b class="${D.tr-D.tg<0?"out":"in"}">${brl(D.tr-D.tg)}</b></div>
 <div><span>Saldo no fim do mês</span><b>${brl(D.ant+D.tr-D.tg)}</b></div><div><span>Média de gasto por dia</span><b>${brl(D.media)}</b></div><div><span>Gastos vs mês anterior</span><b>${varr===null?"—":(varr>0?"+":"")+varr+"%"}</b></div></div>
 ${D.maior?`<p>Maior gasto: <b>${e(D.maior.desc)}</b> — ${brl(D.maior.valor)} em ${br(D.maior.data)}.</p>`:""}
-<h2>Gastos por categoria</h2><table><tr><th>Categoria</th><th class="n">Qtd.</th><th class="n">Total</th><th class="n">%</th></tr>${linhas(D.cats,D.tg,true)||'<tr><td colspan="4">Nenhum gasto.</td></tr>'}</table>
+<h2>Evolução dos últimos 6 meses</h2>${colunasSVG(evolucaoMeses(D.mes))}<h2>Gastos por categoria</h2>${barrasH(D.cats.slice(0,8).map(([n,o])=>[n,o.v,CATS[n]||"#16241D"]),D.tg)}<table><tr><th>Categoria</th><th class="n">Qtd.</th><th class="n">Total</th><th class="n">%</th></tr>${linhas(D.cats,D.tg,true)||'<tr><td colspan="4">Nenhum gasto.</td></tr>'}</table>
 <h2>Por forma de pagamento</h2><table><tr><th>Forma</th><th class="n">Qtd.</th><th class="n">Total</th><th class="n">%</th></tr>${linhas(D.pags,D.tg+D.tr,false)||'<tr><td colspan="4">—</td></tr>'}</table>
-<h2>Onde você mais comprou</h2><table><tr><th>Estabelecimento</th><th class="n">Compras</th><th class="n">Total</th><th class="n">%</th></tr>${linhas(D.lojas,D.tg,false)||'<tr><td colspan="4">—</td></tr>'}</table>
+<h2>Onde você mais comprou</h2>${barrasH(D.lojas.slice(0,5).map(([n,o])=>[n,o.v,"#16241D"]),D.tg)}<table><tr><th>Estabelecimento</th><th class="n">Compras</th><th class="n">Total</th><th class="n">%</th></tr>${linhas(D.lojas,D.tg,false)||'<tr><td colspan="4">—</td></tr>'}</table>
 <h2>Todos os lançamentos (${D.its.length})</h2><table><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Pagamento</th><th class="n">Valor</th></tr>
 ${D.its.map(i=>`<tr><td>${br(i.data)}</td><td>${e(i.desc)}</td><td>${e(i.tipo==="in"?"Receita":i.cat)}</td><td>${e(i.pag||"")}</td><td class="n ${i.tipo}">${SIN(i.tipo)} ${brl(i.valor)}</td></tr>`).join("")||'<tr><td colspan="5">Nenhum lançamento.</td></tr>'}</table>
 <p class="rod">Relatório gerado pelo app Open Finance.</p></body></html>`;
@@ -1887,6 +1913,11 @@ async function pdfRelatorio(D){
     const lin=(vals,bold)=>{garante(16);doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(9);vals.forEach((v,k)=>{let t=String(v);const w=cols[k]-6;while(doc.getTextWidth(t)>w&&t.length>1)t=t.slice(0,-2)+"…";if(alinhaDir.includes(k))txt(t,xs[k]+cols[k]-4,y,{align:"right"});else txt(t,xs[k]+2,y)});y+=14;doc.setDrawColor(225,232,227);doc.line(M,y-10,W-M,y-10)};
     lin(cab.map(c=>c[0]),true);if(!linhas.length)lin(["—"]);linhas.forEach(l=>lin(l));y+=14};
   const pc=(v,t)=>t?Math.round(v/t*100)+"%":"—";
+  const grafico=(tit,h,desenha)=>{garante(h+30);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(22,36,29);txt(tit,M,y);y+=14;desenha(y,h);y+=h+14};
+  const ev=evolucaoMeses(D.mes),mxE=Math.max(1,...ev.map(s=>s.v)),cw=(W-2*M)/ev.length;
+  grafico("Evolução dos últimos 6 meses",130,(yy,h)=>ev.forEach((s,k)=>{const bh=s.v/mxE*(h-34),x=M+k*cw+cw*0.2,w=cw*0.6,base=yy+h-18;doc.setFillColor(22,36,29);if(bh>0)doc.rect(x,base-bh,w,bh,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(22,36,29);txt(s.v?brl(s.v):"—",x+w/2,base-bh-4,{align:"center"});doc.setTextColor(93,107,100);txt(s.lbl,x+w/2,base+12,{align:"center"})}));
+  if(D.cats.length){const top=D.cats.slice(0,8),mxC=Math.max(1,...top.map(c=>c[1].v));
+    grafico("Gastos por categoria",top.length*18,(yy)=>top.forEach(([n,o],k)=>{const yk=yy+k*18;doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(22,36,29);txt(n,M,yk+10);doc.setFillColor(22,36,29);doc.rect(M+120,yk+2,Math.max((W-2*M-120-90)*o.v/mxC,1),10,"F");txt(brl(o.v)+" · "+pc(o.v,D.tg),W-M,yk+10,{align:"right"})}));}
   tabela("Gastos por categoria",[["Categoria",265],["Qtd.",60],["Total",110],["%",80]],D.cats.map(([n,o])=>[n,o.n,brl(o.v),pc(o.v,D.tg)]),[1,2,3]);
   tabela("Por forma de pagamento",[["Forma",265],["Qtd.",60],["Total",110],["%",80]],D.pags.map(([n,o])=>[n,o.n,brl(o.v),pc(o.v,D.tg+D.tr)]),[1,2,3]);
   tabela("Onde você mais comprou",[["Estabelecimento",265],["Compras",60],["Total",110],["%",80]],D.lojas.map(([n,o])=>[n,o.n,brl(o.v),pc(o.v,D.tg)]),[1,2,3]);
