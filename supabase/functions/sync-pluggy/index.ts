@@ -34,6 +34,12 @@ function limpaEstab(desc: string) {
 
 async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
   const key = (await pluggy("/auth", undefined, { clientId: cfg.client_id, clientSecret: cfg.client_secret })).apiKey;
+  // a conta precisa existir no Pluggy; senão o banco foi reconectado e o app ficou apontando para a conta antiga
+  let ac: any = null;
+  try { ac = await pluggy("/accounts/" + cfg.account_id, key); }
+  catch (e) {
+    if (/Pluggy 404/.test(String((e as Error).message))) throw new Error("Conexão do banco não encontrada no Pluggy. Reconecte o PicPay no Meu Pluggy e autorize o app.");
+  }
   const desde = desdeFixo && /^\d{4}-\d\d-\d\d$/.test(desdeFixo) ? desdeFixo : fmtD.format(new Date(Date.now() - dias * 86400000));
   // 1) baixa as transações do banco
   const txs: any[] = [];
@@ -146,10 +152,9 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
   // saldo que o banco informa e quando o banco foi atualizado (só leitura, sem travar o sync)
   let saldo_banco: number | null = null, banco_em: string | null = null;
   try {
-    const ac = await pluggy("/accounts/" + cfg.account_id, key);
-    if (typeof ac.balance === "number") saldo_banco = ac.balance;
-    if (ac.itemId) { const it = await pluggy("/items/" + ac.itemId, key); banco_em = it.lastUpdatedAt || it.updatedAt || null; }
-  } catch (_) { /* segue sem o saldo */ }
+    if (ac && typeof ac.balance === "number") saldo_banco = ac.balance;
+    if (ac?.itemId) { const it = await pluggy("/items/" + ac.itemId, key); banco_em = it.lastUpdatedAt || it.updatedAt || null; }
+  } catch (_) { /* segue sem a hora */ }
   return { ...res, saldo_banco, banco_em, sem_correspondencia_no_banco: orfaos };
 }
 
