@@ -1,6 +1,7 @@
-// Fin com IA (Google Gemini): responde perguntas livres sobre as contas do usuário.
+// Fin com IA (NVIDIA Nemotron, API compatível com OpenAI): responde perguntas livres sobre as contas do usuário.
 // Só recebe totais (saldos, meses, categorias): nenhum nome de loja ou de pessoa sai do servidor.
-// Precisa do segredo GEMINI_API_KEY (criado pelo usuário no painel do Supabase).
+// Precisa do segredo NVIDIA_API_KEY (no painel do Supabase: Edge Functions > Secrets).
+// Opcional: NVIDIA_MODEL (padrão: nvidia/nemotron-3-nano-30b-a3b).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -14,7 +15,8 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await admin.auth.getUser(jwt);
     if (!u?.user) return json({ erro: "não autorizado" }, 401);
-    const chave = Deno.env.get("GEMINI_API_KEY");
+    const chave = Deno.env.get("NVIDIA_API_KEY");
+    const modelo = Deno.env.get("NVIDIA_MODEL") || "nvidia/nemotron-3-nano-30b-a3b";
     if (!chave) return json({ erro: "sem_chave" });
     const body = await req.json().catch(() => ({}));
     const pergunta = String(body.pergunta || "").slice(0, 600);
@@ -52,38 +54,34 @@ Deno.serve(async (req) => {
     const planejamento = { meses_usados_na_media: ant, media_mensal_entradas: med("entradas"), media_mensal_saidas: med("saidas"), dias_restantes_no_mes: diasMes - dia, media_saida_por_dia_no_mes: r2(mAtual.saidas / Math.max(dia, 1)), projecao_saidas_ate_fim_do_mes: r2((mAtual.saidas / Math.max(dia, 1)) * diasMes) };
     const contexto = JSON.stringify({ hoje, saldo_picpay: picpay, saldo_outros_bancos: outros, saldo_total: r2(picpay + outros), planejamento, meses });
     const sistema = `Você é o Fin, assistente do app Open Finance (controle de gastos e contas). Responda em português do Brasil, de forma curta, simpática e direta, com valores em reais (R$ 1.234,56). Use SOMENTE os dados abaixo e não invente números. Para perguntas de planejamento (por exemplo \"dá para viajar?\", \"posso gastar X?\"), não se limite a dizer que não tem a informação: calcule com os dados (saldo atual, o que ainda deve sair até o fim do mês pela projeção, média diária) e diga quanto sobra de folga; se faltar o custo da viagem ou da compra, pergunte o valor e diga até quanto cabe sem ficar no vermelho. Se faltarem poucos dias para acabar o mês (cerca de 7 ou menos) ou a folga for pequena, recomende esperar o mês que vem para ter mais tempo e planejar melhor: sugira juntar um valor por semana, com base na média mensal de entradas e saídas, e diga quanto dá para guardar por mês sem apertar. Só diga que não tem a informação quando for algo que os dados realmente não permitem calcular. Transferências entre contas do próprio usuário não são gasto nem receita. Não recomende investimentos nem produtos financeiros; ajude a entender números e organizar o orçamento. Dados (JSON): ${contexto}`;
-    const contents = [
-      ...hist.filter((m: any) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content.slice(0, 1500) }] })),
-      { role: "user", parts: [{ text: pergunta }] },
+    const mensagens = [
+      { role: "system", content: sistema },
+      ...hist.filter((m: any) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 1500) })),
+      { role: "user", content: pergunta },
     ];
-    const corpo = JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents, generationConfig: { maxOutputTokens: 1500, temperature: 0.3 } });
+    const corpo = JSON.stringify({ model: modelo, messages: mensagens, max_tokens: 1500, temperature: 0.3, stream: false });
     let j: any = null, ultimoErro = "";
-    for (const modelo of ["gemini-3.5-flash-lite", "gemini-3.6-flash"]) {
-      const t0 = Date.now();
-      let r: Response, x: any;
-      try {
-        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-          method: "POST",
-          signal: AbortSignal.timeout(12000),
-          headers: { "content-type": "application/json", "x-goog-api-key": chave },
-          body: corpo,
-        });
-        x = await r.json();
-      } catch (e) {
-        ultimoErro = (e as Error).name === "TimeoutError" ? "o Gemini demorou demais para responder" : String((e as Error).message || e).slice(0, 200);
-        console.log("gemini falhou", modelo, ultimoErro);
-        continue;
-      }
-      console.log("gemini", modelo, r.status, Date.now() - t0, "ms");
-      if (r.ok) { j = x; break; }
-      ultimoErro = String(x?.error?.message || r.status).slice(0, 200);
-      console.log("gemini erro", modelo, JSON.stringify(x).slice(0, 300));
+    const t0 = Date.now();
+    try {
+      const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+        method: "POST",
+        signal: AbortSignal.timeout(30000),
+        headers: { "content-type": "application/json", authorization: `Bearer ${chave}` },
+        body: corpo,
+      });
+      const x = await r.json().catch(() => null);
+      console.log("nvidia", modelo, r.status, Date.now() - t0, "ms");
+      if (r.ok && x) j = x;
+      else ultimoErro = String(x?.error?.message || x?.detail || r.status).slice(0, 200);
+    } catch (e) {
+      ultimoErro = (e as Error).name === "TimeoutError" ? "a IA demorou demais para responder" : String((e as Error).message || e).slice(0, 200);
+      console.log("nvidia falhou", modelo, ultimoErro);
     }
     if (!j) return json({ erro: "ia", detalhe: ultimoErro });
-    const texto = (j.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").trim();
+    const texto = String(j.choices?.[0]?.message?.content || "").trim();
     return json({ resposta: texto || "Não consegui responder agora." });
   } catch (e) {
     console.log("agente erro", String(e));
-    return json({ erro: "ia", detalhe: String((e as Error).name === "TimeoutError" ? "o Gemini demorou demais para responder" : (e as Error).message || e).slice(0, 200) });
+    return json({ erro: "ia", detalhe: String((e as Error).name === "TimeoutError" ? "a IA demorou demais para responder" : (e as Error).message || e).slice(0, 200) });
   }
 });
