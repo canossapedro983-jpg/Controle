@@ -1030,7 +1030,7 @@ function agenteLocal(raw){
   if(/^(oi+|ola+|eae|e ai|opa|bom dia|boa tarde|boa noite|hey|hello|salve|fala)\b[ !?.,]*(fin)?[ !?.]*$/.test(q))return (/bom dia/.test(q)?"Bom dia":/boa tarde/.test(q)?"Boa tarde":/boa noite/.test(q)?"Boa noite":"Oi")+(nomeU?", "+nomeU:"")+"! Eu sou o Fin. Posso te mostrar seus saldos, explicar o Painel ou dizer onde você gastou mais. Por onde quer começar?";
   if(/(tudo bem|como vai|como voce esta|td bem)/.test(q))return "Tudo certo por aqui! E com suas contas, quer que eu dê uma olhada? Pergunte, por exemplo, \"qual meu saldo?\"";
   if(/(obrigad\w*|valeu|vlw|show|legal|ok)\b/.test(q)&&q.length<30)return "De nada! Se precisar de mais alguma coisa sobre suas contas, é só perguntar.";
-  if(/(quem (e|eh) voce|quem e vc|seu nome|o que voce faz|o que vc faz|ajuda|help|o que (posso|eu posso) perguntar)/.test(q))return "Eu sou o Fin, o assistente do Open Finance. Eu calculo com os seus lançamentos e respondo sobre:\n• Saldos (PicPay, outros bancos e total)\n• Quanto você gastou, por período, categoria, loja ou forma de pagamento\n• Maiores gastos, últimos gastos e média por dia\n• Receitas e transferências entre suas contas\n• Comparação com o mês passado e projeção do mês\n• Por que cada número do Painel está daquele jeito\nExemplo: \"por que meu saldo é esse?\"";
+  if(/(quem (e|eh) voce|quem e vc|seu nome|o que voce faz|o que vc faz|ajuda|help|o que (posso|eu posso) perguntar)/.test(q))return "Eu sou o Fin, o assistente do Open Finance. Eu calculo com os seus lançamentos e respondo sobre:\n• Saldos (PicPay, outros bancos e total)\n• Planilha Excel com gráfico (diga \"gerar planilha\")\n• Quanto você gastou, por período, categoria, loja ou forma de pagamento\n• Maiores gastos, últimos gastos e média por dia\n• Receitas e transferências entre suas contas\n• Comparação com o mês passado e projeção do mês\n• Por que cada número do Painel está daquele jeito\nExemplo: \"por que meu saldo é esse?\"";
   if(/(tchau|ate mais|ate logo|flw)/.test(q))return "Até mais! Quando quiser conferir suas contas, é só voltar.";
   if(/por ?que|porque|de onde vem|como (foi|e) calculad|o que (significa|quer dizer)|explica|o que (devo|eu devo|preciso|tenho que) (olhar|ver|analisar)|como (ler|usar|interpretar)|nao bate|diferenca|numero/.test(q)){try{return agExplica(q)}catch(e){return "Não consegui explicar isso agora."}}
   const P=agPeriodo(q);
@@ -1123,6 +1123,11 @@ async function gPergunta(q){
   q=String(q||"").trim();if(!q)return;
   gMsg(q,"u");$("gQ").value="";
   const f=$("fin");f.classList.add("pensa");$("gBalao").innerHTML='Pensando<span class="pdots"></span>';
+  if(/planilha|excel|xlsx|grafico/.test(nz(q))){
+    // pedido de planilha: gera o .xlsx com o gráfico e o menu de período
+    let msg;try{msg=await exportarPlanilha()}catch(e){msg="Não consegui gerar a planilha agora."}
+    f.classList.remove("pensa");$("gBalao").textContent="Pronto! Quer saber mais alguma coisa?";gMsg(msg,"a");GH.push({role:"user",content:q},{role:"assistant",content:msg});$("gLog").scrollTop=1e9;return;
+  }
   let t;try{t=agenteLocal(q)}catch(e){t="Não consegui calcular isso agora."}
   const entendeu=!/^Não entendi essa pergunta/.test(t);
   if(entendeu)await new Promise(r=>setTimeout(r,900));
@@ -2247,6 +2252,153 @@ $("exp").onclick=async()=>{
   try{const m=await salvarArquivo("extrato-"+$("mes").value+".csv",gerarCSV(atual),"text/csv");$("expMsg").textContent=m+" "+atual.length+" lançamento(s)."}
   catch(e){$("expMsg").textContent=e&&e.code==="declined"?"Exportação cancelada.":"Não foi possível exportar o extrato agora."}
 };
+// ---- Planilha Excel (.xlsx) feita no navegador, sem biblioteca externa ----
+// Abas: Resumo (menu em B2: Diário, Semanal, Mensal ou Anual; tabela e gráfico seguem), Lançamentos e Períodos (oculta, lista as chaves do menu).
+const XL_MODOS=["Diário","Semanal","Mensal","Anual"];
+const XL_ENC=new TextEncoder();
+const xlEsc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const xlCol=n=>{let s="";n++;while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26)}return s};
+const xlSerial=s=>{const [y,m,d]=s.split("-").map(Number);return (Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+function xlSemana(s){// semana ISO, ex.: S2026-50 (o prefixo evita que o Excel leia a chave como data)
+  const [y,m,d]=s.split("-").map(Number),t=new Date(Date.UTC(y,m-1,d));
+  t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7)+3);
+  const ano=t.getUTCFullYear(),p=new Date(Date.UTC(ano,0,4));
+  const sem=1+Math.round(((t-p)/864e5-3+((p.getUTCDay()+6)%7))/7);
+  return "S"+ano+"-"+String(sem).padStart(2,"0");
+}
+function xlCelula(ref,c){
+  const st=c.s?' s="'+c.s+'"':"";
+  if(c.f!==undefined){
+    const f="<f>"+xlEsc(c.f)+"</f>";
+    if(typeof c.v==="number")return '<c r="'+ref+'"'+st+">"+f+"<v>"+c.v+"</v></c>";
+    if(typeof c.v==="string")return '<c r="'+ref+'"'+st+' t="str">'+f+"<v>"+xlEsc(c.v)+"</v></c>";
+    return '<c r="'+ref+'"'+st+">"+f+"</c>";
+  }
+  if(typeof c.v==="number")return '<c r="'+ref+'"'+st+"><v>"+c.v+"</v></c>";
+  if(c.v==="")return "";
+  return '<c r="'+ref+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+xlEsc(c.v)+"</t></is></c>";
+}
+function xlSheet(o){// o.linhas: matriz (null = linha vazia, null na célula = vazia)
+  const linhas=o.linhas.map((cs,i)=>{const r=i+1,cels=(cs||[]).map((c,j)=>c?xlCelula(xlCol(j)+r,c):"").join("");return cels?'<row r="'+r+'">'+cels+"</row>":""}).join("");
+  const cols=o.larguras?"<cols>"+o.larguras.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("")+"</cols>":"";
+  const vista=o.congelar?'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>':'<sheetViews><sheetView workbookViewId="0"'+(o.principal?' tabSelected="1"':"")+'/></sheetViews>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+vista+'<sheetFormatPr defaultRowHeight="15"/>'+cols+"<sheetData>"+linhas+"</sheetData>"+(o.validacao||"")+'<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>'+(o.desenho?'<drawing r:id="rId1"/>':"")+"</worksheet>";
+}
+function xlZip(arquivos){// .zip sem compressão (método 0), com CRC-32
+  const tab=new Uint32Array(256);
+  for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;tab[n]=c>>>0}
+  const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=tab[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+  const partes=[],cent=[];let off=0;
+  for(const f of arquivos){
+    const nome=XL_ENC.encode(f.nome),dados=XL_ENC.encode(f.texto),c=crc(dados);
+    const cab=new DataView(new ArrayBuffer(30));
+    cab.setUint32(0,0x04034b50,true);cab.setUint16(4,20,true);cab.setUint16(6,0x0800,true);cab.setUint16(12,0x21,true);
+    cab.setUint32(14,c,true);cab.setUint32(18,dados.length,true);cab.setUint32(22,dados.length,true);cab.setUint16(26,nome.length,true);
+    partes.push(new Uint8Array(cab.buffer),nome,dados);
+    const cd=new DataView(new ArrayBuffer(46));
+    cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,0x0800,true);cd.setUint16(14,0x21,true);
+    cd.setUint32(16,c,true);cd.setUint32(20,dados.length,true);cd.setUint32(24,dados.length,true);cd.setUint16(28,nome.length,true);cd.setUint32(42,off,true);
+    cent.push(new Uint8Array(cd.buffer),nome);
+    off+=30+nome.length+dados.length;
+  }
+  const cdTam=cent.reduce((s,p)=>s+p.length,0);
+  const fim=new DataView(new ArrayBuffer(22));
+  fim.setUint32(0,0x06054b50,true);fim.setUint16(8,arquivos.length,true);fim.setUint16(10,arquivos.length,true);fim.setUint32(12,cdTam,true);fim.setUint32(16,off,true);
+  const todas=[...partes,...cent,new Uint8Array(fim.buffer)];
+  const out=new Uint8Array(todas.reduce((s,p)=>s+p.length,0));let o=0;
+  for(const p of todas){out.set(p,o);o+=p.length}
+  return out;
+}
+function gerarXlsx(itens){
+  const hoje=today();
+  const ini=itens.length?itens[0].data:hoje;
+  const fimData=itens.length&&itens[itens.length-1].data>hoje?itens[itens.length-1].data:hoje;
+  // todos os dias entre o primeiro lançamento e hoje: o gráfico não fica com buracos
+  const L={dia:[],sem:[],mes:[],ano:[]},V={dia:new Set(),sem:new Set(),mes:new Set(),ano:new Set()};
+  const push=(k,v)=>{if(!V[k].has(v)){V[k].add(v);L[k].push(v)}};
+  const chaves=s=>({dia:s,sem:xlSemana(s),mes:"M"+s.slice(0,7),ano:s.slice(0,4)});
+  for(let t=Date.parse(ini+"T00:00:00Z"),b=Date.parse(fimData+"T00:00:00Z");t<=b;t+=864e5){
+    const s=new Date(t).toISOString().slice(0,10),c=chaves(s);
+    for(const k of ["dia","sem","mes","ano"])push(k,c[k]);
+  }
+  const N=Math.max(L.dia.length,L.sem.length,L.mes.length,L.ano.length);
+  const LN=Math.max(itens.length+1,2),PN=N+1;
+  // Lançamentos
+  const tipoTxt={in:"Receita",out:"Gasto",tr:"Transferência"};
+  const lanc=[["Data","Mês","Semana","Ano","Tipo","Descrição","Categoria","Pagamento","Valor (R$)"].map(t=>({v:t,s:1}))];
+  itens.forEach(i=>{const c=chaves(i.data);lanc.push([{v:xlSerial(i.data),s:3},{v:c.mes},{v:c.sem},{v:c.ano},{v:tipoTxt[i.tipo]||"Gasto"},{v:i.desc||""},{v:i.cat||""},{v:i.pag||""},{v:Math.round(Number(i.valor)*100)/100,s:2}])});
+  // Períodos (oculta): listas que o menu escolhe
+  const per=[XL_MODOS.map(t=>({v:t,s:1}))];
+  for(let r=0;r<N;r++)per.push([
+    L.dia[r]!==undefined?{v:xlSerial(L.dia[r]),s:3}:null,
+    L.sem[r]!==undefined?{v:L.sem[r]}:null,
+    L.mes[r]!==undefined?{v:L.mes[r]}:null,
+    L.ano[r]!==undefined?{v:L.ano[r]}:null]);
+  // Resumo: valores em cache para o modo "Mensal" (o Excel recalcula ao abrir)
+  const soma={};
+  itens.forEach(i=>{const k="M"+i.data.slice(0,7);soma[k]=soma[k]||{in:0,out:0};if(i.tipo==="in")soma[k].in+=Number(i.valor);if(i.tipo==="out")soma[k].out+=Number(i.valor)});
+  const rel=x=>Math.round(x*100)/100;
+  const LISTA='CHOOSE(MATCH($B$2,{"Diário","Semanal","Mensal","Anual"},0),\'Períodos\'!$A$2:$A$'+PN+',\'Períodos\'!$B$2:$B$'+PN+',\'Períodos\'!$C$2:$C$'+PN+',\'Períodos\'!$D$2:$D$'+PN+')';
+  const CRIT='CHOOSE(MATCH($B$2,{"Diário","Semanal","Mensal","Anual"},0),\'Lançamentos\'!$A$2:$A$'+LN+',\'Lançamentos\'!$C$2:$C$'+LN+',\'Lançamentos\'!$B$2:$B$'+LN+',\'Lançamentos\'!$D$2:$D$'+LN+')';
+  const somaF=(tipo,r)=>'IF($A'+r+'="","",SUMIFS(\'Lançamentos\'!$I$2:$I$'+LN+',\'Lançamentos\'!$E$2:$E$'+LN+',"'+tipo+'",'+CRIT+',$A'+r+'))';
+  const resumo=[[{v:"Resumo por período",s:4}],[{v:"Período:",s:4},{v:"Mensal",s:5},{v:"← escolha Diário, Semanal, Mensal ou Anual (a tabela e o gráfico acompanham)"}],[],
+    ["Período","Receitas (R$)","Gastos (R$)","Saldo (R$)","Rótulo do gráfico"].map(t=>({v:t,s:1}))];
+  for(let r=0;r<N;r++){
+    const row=5+r,chave=L.mes[r]!==undefined?L.mes[r]:"",e=soma[chave]||{in:0,out:0};
+    const vazio=chave==="";
+    resumo.push([
+      {f:"IF(INDEX("+LISTA+","+(r+1)+")=\"\",\"\",INDEX("+LISTA+","+(r+1)+"))",v:vazio?"":chave,s:3},
+      {f:somaF("Receita",row),v:vazio?"":rel(e.in),s:2},
+      {f:somaF("Gasto",row),v:vazio?"":rel(e.out),s:2},
+      {f:'IF($A'+row+'="","",B'+row+"-C"+row+")",v:vazio?"":rel(e.in-e.out),s:2},
+      {f:'IF($A'+row+'="","",IF(ISNUMBER($A'+row+'),RIGHT("0"&DAY($A'+row+'),2)&"/"&RIGHT("0"&MONTH($A'+row+'),2)&"/"&YEAR($A'+row+'),$A'+row+'))',v:vazio?"":chave}]);
+  }
+  const validacao='<dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" sqref="B2"><formula1>"Diário,Semanal,Mensal,Anual"</formula1></dataValidation></dataValidations>';
+  const planilhas=[
+    xlSheet({linhas:resumo,larguras:[16,18,18,18,18],validacao,desenho:true,principal:true}),
+    xlSheet({linhas:lanc,larguras:[12,11,11,8,15,34,18,18,14],congelar:true}),
+    xlSheet({linhas:per,larguras:[14,14,14,10]})];
+  const grafico='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart>'
+    +'<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr lang="pt-BR" sz="1200" b="1"/><a:t>Receitas e gastos no período escolhido</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>'
+    +'<c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>'
+    +serieGrafico(0,"B","2E7D32",N)+serieGrafico(1,"C","C62828",N)
+    +'<c:gapWidth val="80"/><c:axId val="111"/><c:axId val="222"/></c:barChart>'
+    +'<c:catAx><c:axId val="111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="222"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>'
+    +'<c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:numFmt formatCode="#,##0" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="111"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>'
+    +'</c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>';
+  const desenho='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:twoCellAnchor><xdr:from><xdr:col>6</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>16</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>26</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Gráfico de período"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId1"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>';
+  const R='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  const rel1=(id,tipo,alvo)=>'<Relationship Id="'+id+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+tipo+'" Target="'+alvo+'"/>';
+  const over=(nome,tipo)=>'<Override PartName="'+nome+'" ContentType="application/vnd.openxmlformats-officedocument.'+tipo+'+xml"/>';
+  return xlZip([
+    {nome:"[Content_Types].xml",texto:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+      +over("/xl/workbook.xml","spreadsheetml.sheet.main")+over("/xl/worksheets/sheet1.xml","spreadsheetml.worksheet")+over("/xl/worksheets/sheet2.xml","spreadsheetml.worksheet")+over("/xl/worksheets/sheet3.xml","spreadsheetml.worksheet")+over("/xl/styles.xml","spreadsheetml.styles")+over("/xl/drawings/drawing1.xml","drawing")+over("/xl/charts/chart1.xml","drawingml.chart")+'</Types>'},
+    {nome:"_rels/.rels",texto:R+'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {nome:"xl/workbook.xml",texto:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Resumo" sheetId="1" r:id="rId1"/><sheet name="Lançamentos" sheetId="2" r:id="rId2"/><sheet name="Períodos" sheetId="3" state="hidden" r:id="rId3"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'},
+    {nome:"xl/_rels/workbook.xml.rels",texto:R+rel1("rId1","worksheet","worksheets/sheet1.xml")+rel1("rId2","worksheet","worksheets/sheet2.xml")+rel1("rId3","worksheet","worksheets/sheet3.xml")+rel1("rId4","styles","styles.xml")+'</Relationships>'},
+    {nome:"xl/styles.xml",texto:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;R$&quot; #,##0.00"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFEFEF"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'},
+    {nome:"xl/worksheets/sheet1.xml",texto:planilhas[0]},
+    {nome:"xl/worksheets/sheet2.xml",texto:planilhas[1]},
+    {nome:"xl/worksheets/sheet3.xml",texto:planilhas[2]},
+    {nome:"xl/worksheets/_rels/sheet1.xml.rels",texto:R+rel1("rId1","drawing","../drawings/drawing1.xml")+'</Relationships>'},
+    {nome:"xl/drawings/drawing1.xml",texto:desenho},
+    {nome:"xl/drawings/_rels/drawing1.xml.rels",texto:R+rel1("rId1","chart","../charts/chart1.xml")+'</Relationships>'},
+    {nome:"xl/charts/chart1.xml",texto:grafico},
+  ]);
+}
+function serieGrafico(idx,col,cor,N){
+  const fim=4+N;
+  return '<c:ser><c:idx val="'+idx+'"/><c:order val="'+idx+'"/><c:tx><c:strRef><c:f>\'Resumo\'!$'+col+'$4</c:f></c:strRef></c:tx><c:spPr><a:solidFill><a:srgbClr val="'+cor+'"/></a:solidFill></c:spPr><c:invertIfNegative val="0"/>'
+    +'<c:cat><c:strRef><c:f>\'Resumo\'!$E$5:$E$'+fim+'</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>\'Resumo\'!$'+col+'$5:$'+col+'$'+fim+'</c:f></c:numRef></c:val></c:ser>';
+}
+async function exportarPlanilha(){
+  const itens=S.items.filter(i=>i.data&&i.tipo).slice().sort((a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")));
+  const bytes=gerarXlsx(itens);
+  const nome="controle-"+today()+".xlsx";
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=nome;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  return "Gerei a planilha "+nome+" com "+itens.length+" lançamento(s). Na aba Resumo, a célula B2 é o menu (Diário, Semanal, Mensal ou Anual): a tabela e o gráfico mudam com ele. A aba Lançamentos traz tudo, com data, mês, semana e tipo.";
+}
 // Backup completo
 $("bkExp").onclick=async()=>{
   const dados={app:"controle-gastos",versao:1,gerado:new Date().toISOString(),items:S.items,listas:listasAtuais()};
