@@ -1086,12 +1086,12 @@ function agenteLocal(raw){
   if(/quantas|quantos/.test(q)){
     const a=saidas(P);return"Foram "+a.length+" gasto(s) "+(desc?desc+" ":"")+P.rot+", somando "+brl(soma(a))+".";
   }
-  // estabelecimento de maior gasto (usa o mesmo agrupamento de nomes do relatório)
-  if(/estabelec|\bloja|\blugar|onde (eu )?mais (gast|compr)/.test(q)&&!lojas.length){
+  // onde gastou mais: soma TODAS as compras de cada estabelecimento no período (mesmo agrupamento de nomes do relatório)
+  if(/estabelec|\bloja|\blugar|onde (eu )?mais (gast|compr)|onde (eu )?gast\w* mais/.test(q)&&!lojas.length){
     const a=saidas(P),tot=soma(a);
     if(!a.length)return"Não achei gastos "+(desc?desc+" ":"")+P.rot+".";
-    const [nome,o]=rankLojas(a,"v")[0];
-    return"Você mais gastou em "+nome+" "+P.rot+": "+brl(o.v)+" em "+o.n+" compra(s), "+Math.round(o.v/tot*100)+"% de "+brl(tot)+" gastos no período.";
+    const top=rankLojas(a,"v").slice(0,5);
+    return"Onde você mais gastou "+P.rot+" (total "+brl(tot)+"):\n"+top.map(([nome,o])=>"• "+nome+": "+brl(o.v)+" em "+o.n+" compra(s) ("+Math.round(o.v/tot*100)+"%)").join("\n");
   }
   // categorias / onde gastei
   if(/categoria|onde (eu )?gast|em que (eu )?gast|distribu|por categoria/.test(q)||(/gast/.test(q)&&!cats.length&&!lojas.length&&!pag&&/principal|mais/.test(q))){
