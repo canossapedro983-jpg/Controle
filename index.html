@@ -493,6 +493,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
         <button class="btn" id="xVer" type="button" style="margin:0;width:auto;padding:0 18px">Ver relatório</button>
         <button class="ghost" id="xHtml" type="button" style="min-height:46px;padding:0 14px">Baixar HTML</button>
         <button class="ghost" id="xPdf" type="button" style="min-height:46px;padding:0 14px">Baixar PDF</button>
+        <button class="ghost" id="xXlsx" type="button" style="min-height:46px;padding:0 14px">Baixar Excel</button>
       </div>
       <p class="meta" id="xMsg" role="status"></p>
     </section>
@@ -1030,7 +1031,7 @@ function agenteLocal(raw){
   if(/^(oi+|ola+|eae|e ai|opa|bom dia|boa tarde|boa noite|hey|hello|salve|fala)\b[ !?.,]*(fin)?[ !?.]*$/.test(q))return (/bom dia/.test(q)?"Bom dia":/boa tarde/.test(q)?"Boa tarde":/boa noite/.test(q)?"Boa noite":"Oi")+(nomeU?", "+nomeU:"")+"! Eu sou o Fin. Posso te mostrar seus saldos, explicar o Painel ou dizer onde você gastou mais. Por onde quer começar?";
   if(/(tudo bem|como vai|como voce esta|td bem)/.test(q))return "Tudo certo por aqui! E com suas contas, quer que eu dê uma olhada? Pergunte, por exemplo, \"qual meu saldo?\"";
   if(/(obrigad\w*|valeu|vlw|show|legal|ok)\b/.test(q)&&q.length<30)return "De nada! Se precisar de mais alguma coisa sobre suas contas, é só perguntar.";
-  if(/(quem (e|eh) voce|quem e vc|seu nome|o que voce faz|o que vc faz|ajuda|help|o que (posso|eu posso) perguntar)/.test(q))return "Eu sou o Fin, o assistente do Open Finance. Eu calculo com os seus lançamentos e respondo sobre:\n• Saldos (PicPay, outros bancos e total)\n• Planilha Excel com gráfico (diga \"gerar planilha\")\n• Quanto você gastou, por período, categoria, loja ou forma de pagamento\n• Maiores gastos, últimos gastos e média por dia\n• Receitas e transferências entre suas contas\n• Comparação com o mês passado e projeção do mês\n• Por que cada número do Painel está daquele jeito\nExemplo: \"por que meu saldo é esse?\"";
+  if(/(quem (e|eh) voce|quem e vc|seu nome|o que voce faz|o que vc faz|ajuda|help|o que (posso|eu posso) perguntar)/.test(q))return "Eu sou o Fin, o assistente do Open Finance. Eu calculo com os seus lançamentos e respondo sobre:\n• Saldos (PicPay, outros bancos e total)\n• Quanto você gastou, por período, categoria, loja ou forma de pagamento\n• Maiores gastos, últimos gastos e média por dia\n• Receitas e transferências entre suas contas\n• Comparação com o mês passado e projeção do mês\n• Por que cada número do Painel está daquele jeito\nExemplo: \"por que meu saldo é esse?\"";
   if(/(tchau|ate mais|ate logo|flw)/.test(q))return "Até mais! Quando quiser conferir suas contas, é só voltar.";
   if(/por ?que|porque|de onde vem|como (foi|e) calculad|o que (significa|quer dizer)|explica|o que (devo|eu devo|preciso|tenho que) (olhar|ver|analisar)|como (ler|usar|interpretar)|nao bate|diferenca|numero/.test(q)){try{return agExplica(q)}catch(e){return "Não consegui explicar isso agora."}}
   const P=agPeriodo(q);
@@ -1123,11 +1124,6 @@ async function gPergunta(q){
   q=String(q||"").trim();if(!q)return;
   gMsg(q,"u");$("gQ").value="";
   const f=$("fin");f.classList.add("pensa");$("gBalao").innerHTML='Pensando<span class="pdots"></span>';
-  if(/planilha|excel|xlsx|grafico/.test(nz(q))){
-    // pedido de planilha: gera o .xlsx com o gráfico e o menu de período
-    let msg;try{msg=await exportarPlanilha()}catch(e){msg="Não consegui gerar a planilha agora."}
-    f.classList.remove("pensa");$("gBalao").textContent="Pronto! Quer saber mais alguma coisa?";gMsg(msg,"a");GH.push({role:"user",content:q},{role:"assistant",content:msg});$("gLog").scrollTop=1e9;return;
-  }
   let t;try{t=agenteLocal(q)}catch(e){t="Não consegui calcular isso agora."}
   const entendeu=!/^Não entendi essa pergunta/.test(t);
   if(entendeu)await new Promise(r=>setTimeout(r,900));
@@ -1943,6 +1939,13 @@ async function pdfRelatorio(D){
 }
 $("xVer").onclick=()=>{const D=dadosRelatorio($("xMes").value||$("mes").value);$("xPrev").hidden=false;$("xFrame").srcdoc=htmlRelatorio(D);$("xMsg").textContent=""};
 $("xHtml").onclick=async()=>{const D=dadosRelatorio($("xMes").value||$("mes").value);try{$("xMsg").textContent=await salvarArquivo("relatorio-"+D.mes+".html",htmlRelatorio(D),"text/html")}catch(e){$("xMsg").textContent=e&&e.code==="declined"?"Cancelado.":"Não foi possível salvar o HTML."}};
+$("xXlsx").onclick=async()=>{const D=dadosRelatorio($("xMes").value||$("mes").value);$("xMsg").textContent="Gerando planilha…";
+  try{const its=S.items.filter(i=>i.data&&i.tipo&&i.data.slice(0,7)===D.mes).sort((a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")));
+    const bytes=gerarXlsx(its),nome="relatorio-"+D.mes+".xlsx";
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=nome;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+    $("xMsg").textContent="Planilha baixada ("+its.length+" lançamento(s)).";
+  }catch(e){$("xMsg").textContent="Não foi possível gerar a planilha agora."}};
 $("xPdf").onclick=async()=>{const D=dadosRelatorio($("xMes").value||$("mes").value);$("xMsg").textContent="Gerando PDF…";
   try{const doc=await pdfRelatorio(D),nome="relatorio-"+D.mes+".pdf";
     if(window.Android&&typeof Android.salvarBase64==="function"){const b64=doc.output("datauristring").split(",")[1];$("xMsg").textContent=Android.salvarBase64(nome,b64,"application/pdf")?"PDF salvo na pasta Downloads.":"Não foi possível salvar o PDF."}
@@ -2372,7 +2375,7 @@ function gerarXlsx(itens){
     xlSheet({linhas:resumo,larguras:[18,18,18,18],validacao,desenho:true,principal:true}),
     xlSheet({linhas:lanc,larguras:[12,12,14,12,15,34,18,18,14],congelar:true,ocultas:[1,2,3],filtro:"A1:I"+LN}),
     xlSheet({linhas:per,larguras:[16,14,16,14,16,14,14,12]})];
-  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Resumo" sheetId="1" r:id="rId1"/><sheet name="Lançamentos" sheetId="2" r:id="rId2"/><sheet name="Períodos" sheetId="3" state="hidden" r:id="rId3"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'Lançamentos'!$A$1:$I$${LN}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
+  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Resumo" sheetId="1" r:id="rId1"/><sheet name="Lançamentos" sheetId="2" r:id="rId2"/><sheet name="Períodos" sheetId="3" state="hidden" r:id="rId3"/></sheets><definedNames><definedName name="GraficoN" localSheetId="0">CHOOSE(MATCH(Resumo!$B$2,{"Diário","Semanal","Mensal","Anual"},0),COUNTA(\'Períodos\'!$A$2:$A$${PN}),COUNTA(\'Períodos\'!$C$2:$C$${PN}),COUNTA(\'Períodos\'!$E$2:$E$${PN}),COUNTA(\'Períodos\'!$G$2:$G$${PN}))</definedName><definedName name="GraficoRotulos" localSheetId="0">OFFSET(Resumo!$A$5,0,0,MAX(1,GraficoN),1)</definedName><definedName name="GraficoReceitas" localSheetId="0">OFFSET(Resumo!$B$5,0,0,MAX(1,GraficoN),1)</definedName><definedName name="GraficoGastos" localSheetId="0">OFFSET(Resumo!$C$5,0,0,MAX(1,GraficoN),1)</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'Lançamentos'!$A$1:$I$${LN}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
   const grafico='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart>'
     +'<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr lang="pt-BR" sz="1200" b="1"/><a:t>Receitas e gastos no período escolhido</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>'
     +'<c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>'
@@ -2404,7 +2407,7 @@ function gerarXlsx(itens){
 function serieGrafico(idx,col,cor,N){
   const fim=4+N;
   return '<c:ser><c:idx val="'+idx+'"/><c:order val="'+idx+'"/><c:tx><c:strRef><c:f>\'Resumo\'!$'+col+'$4</c:f></c:strRef></c:tx><c:spPr><a:solidFill><a:srgbClr val="'+cor+'"/></a:solidFill></c:spPr><c:invertIfNegative val="0"/>'
-    +'<c:cat><c:strRef><c:f>\'Resumo\'!$A$5:$A$'+fim+'</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>\'Resumo\'!$'+col+'$5:$'+col+'$'+fim+'</c:f></c:numRef></c:val></c:ser>';
+    +'<c:cat><c:strRef><c:f>Resumo!GraficoRotulos</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>Resumo!'+(col==="B"?"GraficoReceitas":"GraficoGastos")+'</c:f></c:numRef></c:val></c:ser>';
 }
 async function exportarPlanilha(){
   const itens=S.items.filter(i=>i.data&&i.tipo).slice().sort((a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")));
