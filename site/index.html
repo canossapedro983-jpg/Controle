@@ -493,6 +493,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
         <button class="btn" id="xVer" type="button" style="margin:0;width:auto;padding:0 18px">Ver relatório</button>
         <button class="ghost" id="xHtml" type="button" style="min-height:46px;padding:0 14px">Baixar HTML</button>
         <button class="ghost" id="xPdf" type="button" style="min-height:46px;padding:0 14px">Baixar PDF</button>
+        <button class="ghost" id="xXlsx" type="button" style="min-height:46px;padding:0 14px">Baixar Excel</button>
       </div>
       <p class="meta" id="xMsg" role="status"></p>
     </section>
@@ -1939,6 +1940,13 @@ async function pdfRelatorio(D){
 }
 $("xVer").onclick=()=>{const D=dadosRelatorio($("xMes").value||$("mes").value);$("xPrev").hidden=false;$("xFrame").srcdoc=htmlRelatorio(D);$("xMsg").textContent=""};
 $("xHtml").onclick=async()=>{const D=dadosRelatorio($("xMes").value||$("mes").value);try{$("xMsg").textContent=await salvarArquivo("relatorio-"+D.mes+".html",htmlRelatorio(D),"text/html")}catch(e){$("xMsg").textContent=e&&e.code==="declined"?"Cancelado.":"Não foi possível salvar o HTML."}};
+$("xXlsx").onclick=async()=>{const D=dadosRelatorio($("xMes").value||$("mes").value);$("xMsg").textContent="Gerando planilha…";
+  try{const its=S.items.filter(i=>i.data&&i.tipo&&i.data.slice(0,7)===D.mes).sort((a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")));
+    const bytes=gerarXlsx(its),nome="relatorio-"+D.mes+".xlsx";
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=nome;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+    $("xMsg").textContent="Planilha baixada ("+its.length+" lançamento(s)).";
+  }catch(e){$("xMsg").textContent="Não foi possível gerar a planilha agora."}};
 $("xPdf").onclick=async()=>{const D=dadosRelatorio($("xMes").value||$("mes").value);$("xMsg").textContent="Gerando PDF…";
   try{const doc=await pdfRelatorio(D),nome="relatorio-"+D.mes+".pdf";
     if(window.Android&&typeof Android.salvarBase64==="function"){const b64=doc.output("datauristring").split(",")[1];$("xMsg").textContent=Android.salvarBase64(nome,b64,"application/pdf")?"PDF salvo na pasta Downloads.":"Não foi possível salvar o PDF."}
