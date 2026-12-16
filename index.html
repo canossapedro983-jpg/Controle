@@ -1837,9 +1837,9 @@ function abreExterno(u){try{if(window.Android&&typeof Android.abrirUrl==="functi
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"]');if(a&&window.Android&&typeof Android.abrirUrl==="function"){e.preventDefault();abreExterno(a.href)}});
 $("bcPluggy").onclick=()=>abreExterno("https://meu.pluggy.ai/connections/d62b8f7a-130f-4b5e-8e01-824c0d1a288f");
 // Mesma ação para o botão do card "Banco (PicPay)" e para o botão do cabeçalho do Resumo.
-async function sincronizaBanco(m,atualiza){m.textContent=atualiza?"Atualizando o banco…":"Sincronizando…";
+async function sincronizaBanco(m){m.textContent="Sincronizando…";
   try{const sb=window._SB;if(!sb||OFFLINE)throw new Error("sem conexão com a conta");const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("entre na conta");
-    if(atualiza){const a=await fetch(SB_URL+"/functions/v1/atualizar-banco",{method:"POST",signal:AbortSignal.timeout(70000),headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:"{}"});const aj=await a.json().catch(()=>({}));if(!a.ok||aj.erro)throw new Error(String(aj.erro||a.status).slice(0,120));m.textContent="Banco atualizado ("+(aj.status||"ok")+"). Sincronizando…"}
+
     const r=await fetch(SB_URL+"/functions/v1/sync-agora",{method:"POST",signal:AbortSignal.timeout(60000),headers:{"content-type":"application/json",authorization:"Bearer "+session.access_token,apikey:SB_KEY},body:JSON.stringify({dias:7})});
     const j=await r.json().catch(()=>({}));if(!r.ok||j.erro)throw new Error(String(j.erro||r.status).slice(0,120));
     m.textContent=(j.novas?j.novas+" transação(ões) nova(s) do banco.":"Sincronizado. Nenhuma transação nova: a Pluggy ainda não pegou mais nada do PicPay.")}
