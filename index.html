@@ -1846,7 +1846,7 @@ async function sincronizaBanco(m){m.textContent="Sincronizando…";
   catch(e){m.textContent="Não deu para sincronizar: "+e.message}}
 $("bcSync").onclick=()=>sincronizaBanco($("bcMsg"));
 $("hdrSync").onclick=()=>sincronizaBanco($("sync"));
-$("hdrPluggy").onclick=()=>abreExterno("https://meu.pluggy.ai/connections/d62b8f7a-130f-4b5e-8e01-824c0d1a288f");
+$("hdrPluggy").onclick=()=>abreExterno("https://passport.pluggy.ai/connections");
 [["cSIni","saldoIni"],["cSOut","saldoOutIni"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)?n:0;$(id).value=fmtPct(PREFS[k],2);salvaPrefs();render()});
 $("cbAbrir").onclick=()=>{$("cbBox").hidden=!$("cbBox").hidden;if(!$("cbBox").hidden){conferir();$("cbVal").focus()}};
 {const v=$("cbVal");v.addEventListener("input",()=>{const d=v.value.replace(/\D/g,"");if(d.length>11)v.value=d.slice(0,11);mascara(v);conferir()});}
