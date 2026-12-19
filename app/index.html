@@ -1841,7 +1841,7 @@ async function conectaPicPay(m){m.textContent="Abrindo o Pluggy…";
     const t=await fetch(SB_URL+"/functions/v1/conectar-banco",{method:"POST",headers:hdrs,body:JSON.stringify({action:"token"})});
     const tj=await t.json().catch(()=>({}));if(!t.ok||!tj.connectToken)throw new Error(String(tj.erro||t.status).slice(0,120));
     await carregaPluggyWidget();
-    const widget=new window.PluggyConnect({connectToken:tj.connectToken,includeSandbox:false,
+    const widget=new window.PluggyConnect({connectToken:tj.connectToken,includeSandbox:false,...(tj.updateItem?{updateItem:tj.updateItem}:{}),
       onSuccess:async(data)=>{try{const itemId=data&&data.item&&data.item.id;if(!itemId)throw new Error("o Pluggy não devolveu a conexão");
           m.textContent="Salvando a conexão…";
           const r2=await fetch(SB_URL+"/functions/v1/conectar-banco",{method:"POST",headers:hdrs,body:JSON.stringify({action:"salvar",itemId})});
