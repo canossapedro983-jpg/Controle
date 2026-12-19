@@ -1835,7 +1835,7 @@ $("cMReset").onclick=()=>{Object.assign(PREFS,{mOnTot:true,mOnPP:true,mOnEnt:tru
 [["cMTot","metaTot"],["cMPP","metaPP"],["cMEnt","metaEnt"],["cMSai","metaSai"],["cMPou","metaPou"],["cFVer","faixaV"],["cFAma","faixaA"]].forEach(([id,k])=>$(id).onchange=()=>{const n=numBR($(id).value);PREFS[k]=isFinite(n)&&n>=0?n:(PREFS_PADRAO[k]||0);$(id).value=PREFS[k]?fmtPct(PREFS[k],2):"";salvaPrefs();render()});
 function abreExterno(u){try{if(window.Android&&typeof Android.abrirUrl==="function")Android.abrirUrl(u);else window.open(u,"_blank","noopener")}catch(e){}}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"]');if(a&&window.Android&&typeof Android.abrirUrl==="function"){e.preventDefault();abreExterno(a.href)}});
-$("bcPluggy").onclick=()=>conectaPicPay($("bcMsg"));
+$("bcPluggy").onclick=()=>abreExterno("https://passport.pluggy.ai/connections");
 // Mesma ação para o botão do card "Banco (PicPay)" e para o botão do cabeçalho do Resumo.
 async function sincronizaBanco(m){m.textContent="Sincronizando…";
   try{const sb=window._SB;if(!sb||OFFLINE)throw new Error("sem conexão com a conta");const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("entre na conta");
@@ -1845,7 +1845,7 @@ async function sincronizaBanco(m){m.textContent="Sincronizando…";
   catch(e){m.textContent="Não deu para sincronizar: "+e.message}}
 $("bcSync").onclick=()=>sincronizaBanco($("bcMsg"));
 $("hdrSync").onclick=()=>sincronizaBanco($("sync"));
-$("hdrPluggy").onclick=()=>conectaPicPay($("sync"));
+$("hdrPluggy").onclick=()=>abreExterno("https://passport.pluggy.ai/connections");
 // Conecta o PicPay pelo widget do Pluggy com a chave do próprio app (função conectar-banco).
 // Assim o item nasce ligado à mesma chave que o "Sincronizar agora" usa.
 function carregaPluggyWidget(){return new Promise((ok,err)=>{if(window.PluggyConnect)return ok();const s=document.createElement("script");s.src="https://cdn.pluggy.ai/pluggy-connect/v2.2.0/pluggy-connect.js";s.onload=()=>ok();s.onerror=()=>err(new Error("não consegui carregar o widget do Pluggy"));document.head.appendChild(s)})}
