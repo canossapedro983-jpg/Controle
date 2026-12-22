@@ -2035,7 +2035,7 @@ function render(){
   const lista=doMes.filter(i=>(!fc||i.cat===fc)&&(!fp||i.pag===fp)&&(!ft||i.tipo===ft)).sort(PREFS.ordem==="antigos"?(a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")):PREFS.ordem==="valor"?(a,b)=>b.valor-a.valor:(a,b)=>(b.data+(b.hora||"")).localeCompare(a.data+(a.hora||"")));
   atual=lista;
   const ul=$("lista");ul.innerHTML="";
-  if(!lista.length){const filtrado=!!($("fcat").value||$("fpag").value||$("ftipo").value);ul.innerHTML=filtrado?'<li class="empty" style="display:block">Nenhum lançamento com esses filtros. <button class="ghost" type="button" id="limpaF" style="margin-top:8px">Limpar filtros</button></li>':'<li class="empty" style="display:block"><b style="color:var(--ink)">Nenhum lançamento neste mês</b><br>Registre gastos e receitas para ver seu saldo. <br><button class="btn" type="button" id="primeiro" style="width:auto;padding:0 18px">Lançar gasto</button></li>';
+  if(!lista.length){const filtrado=!!($("fcat").value||$("fpag").value||$("ftipo").value);ul.innerHTML=filtrado?'<li class="empty" style="display:block">Nenhum lançamento com esses filtros. <button class="ghost" type="button" id="limpaF" style="margin-top:8px">Limpar filtros</button></li>':'<li class="empty" style="display:block"><b style="color:var(--ink)">Nenhum lançamento neste mês</b><br>Registre gastos e receitas para ver seu saldo. Segure o botão + para lançar uma receita. <br><button class="btn" type="button" id="primeiro" style="width:auto;padding:0 18px">Lançar gasto</button></li>';
     const lf=document.getElementById("limpaF");if(lf)lf.onclick=()=>{$("fcat").value=$("fpag").value=$("ftipo").value="";render()};
     const pr=document.getElementById("primeiro");if(pr)pr.onclick=()=>abrirFolha("out");return}
   lista.forEach(i=>{
