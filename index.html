@@ -2028,7 +2028,7 @@ function render(){
 
   const por={};doMes.filter(i=>i.tipo==="out").forEach(i=>por[i.cat]=(por[i.cat]||0)+i.valor);
   const ord=Object.entries(por).sort((a,b)=>b[1]-a[1]);
-  $("cats").innerHTML=ord.length?ord.map(([c,v])=>`<div class="cat"><div class="t"><span>${c}</span><span>${brl(v)} · ${Math.round(v/gas*100)}%</span></div><div class="bar"><i style="width:${v/gas*100}%;background:${CATS[c]}"></i></div></div>`).join(""):'<p class="empty">Nenhum gasto neste mês.</p>';
+  $("cats").innerHTML=ord.length?ord.map(([c,v])=>`<div class="cat"><div class="t"><span>${esc(c)}</span><span>${brl(v)} · ${Math.round(v/gas*100)}%</span></div><div class="bar"><i style="width:${v/gas*100}%;background:${esc(CATS[c]||"#888")}"></i></div></div>`).join(""):'<p class="empty">Nenhum gasto neste mês.</p>';
 
   painel(mes);
   const fc=$("fcat").value,ft=$("ftipo").value,fp=$("fpag").value;
@@ -2042,7 +2042,7 @@ function render(){
     const li=document.createElement("li");
     if(editId===i.id){li.appendChild(formEdit(i));ul.appendChild(li);return}
     const [y,m,d]=i.data.split("-");
-    li.innerHTML=`<span class="dot" style="background:${i.tipo==="in"?"var(--in)":i.tipo==="tr"?"var(--muted)":(CATS[i.cat]||"#888")}"></span><div class="d"><span></span><small>${i.cat}${i.pag?" · "+i.pag:""} · ${d}/${m}/${y}</small></div><span class="v ${i.tipo}">${SIN(i.tipo)} ${brl(i.valor)}</span>`;
+    li.innerHTML=`<span class="dot" style="background:${i.tipo==="in"?"var(--in)":i.tipo==="tr"?"var(--muted)":(CATS[i.cat]||"#888")}"></span><div class="d"><span></span><small>${esc(i.cat)}${i.pag?" · "+esc(i.pag):""} · ${d}/${m}/${y}</small></div><span class="v ${i.tipo}">${SIN(i.tipo)} ${brl(i.valor)}</span>`;
     li.querySelector(".d span").textContent=i.desc;
     if(i.obs)li.querySelector(".d small").appendChild(document.createTextNode(" · "+i.obs));
     if(i.auto)li.querySelector(".d span").insertAdjacentHTML("beforeend",' <span class="selo" title="Aprovado automaticamente">auto</span>');
