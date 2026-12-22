@@ -80,8 +80,7 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
   const usados = new Set<string>();
   lanc.forEach((l: any) => { if (l.extra?.banco_id) usados.add("L" + l.id); });
   const cat = new Map<string, string>(); // última categoria por estabelecimento
-  const hist = await tudo(() => admin.from("backup_reset_lancamentos").select("tipo,descricao,categoria,data").eq("user_id", cfg.user_id).order("id"));
-  [...hist, ...lanc].slice().sort((a: any, b: any) => a.data.localeCompare(b.data)).forEach((l: any) => {
+  [...lanc].slice().sort((a: any, b: any) => a.data.localeCompare(b.data)).forEach((l: any) => {
     if (l.tipo === "out" && l.categoria && l.categoria !== "Outros") cat.set(semAc(l.descricao), l.categoria);
   });
 
