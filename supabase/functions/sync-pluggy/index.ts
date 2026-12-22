@@ -2,6 +2,8 @@
 // - casa cada transação do banco com um lançamento já existente (mesmo valor, ±1 dia) e não duplica;
 // - compra no cartão sem lançamento -> cria o lançamento direto;
 // - Pix/TED/outros sem lançamento -> também viram lançamento direto (sem aba de confirmação).
+// - não cria cópia se já existe um lançamento igual (mesma descrição, valor, data e hora), mesmo que
+//   venha de outra conexão do Pluggy (reconexão gera IDs novos para as mesmas transações).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
@@ -47,6 +49,12 @@ function limpaEstab(desc: string) {
 
 async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
   const key = (await pluggy("/auth", undefined, { clientId: cfg.client_id, clientSecret: cfg.client_secret })).apiKey;
+  // a conta precisa existir no Pluggy; senão o banco foi reconectado e o app ficou apontando para a conta antiga
+  let ac: any = null;
+  try { ac = await pluggy("/accounts/" + cfg.account_id, key); }
+  catch (e) {
+    if (/Pluggy 404/.test(String((e as Error).message))) throw new Error("Conexão do banco não encontrada no Pluggy. Reconecte o PicPay no Meu Pluggy e autorize o app.");
+  }
   const desde = desdeFixo && /^\d{4}-\d\d-\d\d$/.test(desdeFixo) ? desdeFixo : fmtD.format(new Date(Date.now() - dias * 86400000));
   // 1) baixa as transações do banco
   const txs: any[] = [];
@@ -76,6 +84,11 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
   [...hist, ...lanc].slice().sort((a: any, b: any) => a.data.localeCompare(b.data)).forEach((l: any) => {
     if (l.tipo === "out" && l.categoria && l.categoria !== "Outros") cat.set(semAc(l.descricao), l.categoria);
   });
+
+  // já existe um lançamento igual (mesmo tipo, descrição, valor, data e hora)? então não cria cópia
+  const jaTem = (row: any) => (lanc || []).find((l: any) =>
+    l.tipo === row.tipo && semAc(l.descricao) === semAc(row.descricao) &&
+    Math.abs(Number(l.valor) - Number(row.valor)) < 0.001 && l.data === row.data && l.hora === row.hora);
 
   const cpfs: Record<string, number> = {};
   txs.forEach((x: any) => { if (x.amount < 0 && x.paymentData?.paymentMethod === "PIX") { const c = (x.paymentData?.payer?.documentNumber?.value || "").replace(/\D/g, ""); if (c) cpfs[c] = (cpfs[c] || 0) + 1; } });
@@ -125,8 +138,14 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
         categoria: cat.get(semAc(desc)) || "Outros", pagamento: /cr[eé]dito/i.test(t.description) ? "Cartão de crédito" : "Cartão de débito",
         extra: { id: num, banco_id: t.id, fontes: ["banco"] }, atualizado_em: new Date().toISOString(),
       };
+      const dupl: any = jaTem(row);
+      if (dupl) {
+        await admin.from("banco_tx").insert({ user_id: cfg.user_id, id: t.id, raw: t, lanc_id: dupl.id });
+        res.casadas++; continue;
+      }
       const { error } = await admin.from("lancamentos").upsert(row);
       if (error) throw error;
+      (lanc as any[] | null)?.push(row);
       await admin.from("banco_tx").insert({ user_id: cfg.user_id, id: t.id, raw: t, lanc_id: lid });
       res.criadas_cartao++; res.criadas.push(`${data} ${hora} ${desc} ${valor}`); continue;
     }
@@ -147,8 +166,14 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
       categoria: tp === "in" ? "Receita" : tp === "tr" ? "Outros bancos" : (cat.get(semAc(desc)) || "Outros"), pagamento: pag,
       extra: { id: num, banco_id: t.id, fontes: ["banco"], ...(tp === "tr" ? { sentido: tipo } : {}) }, atualizado_em: new Date().toISOString(),
     };
+    const duplP: any = jaTem(row);
+    if (duplP) {
+      await admin.from("banco_tx").insert({ user_id: cfg.user_id, id: t.id, raw: t, lanc_id: duplP.id });
+      res.casadas++; continue;
+    }
     const { error } = await admin.from("lancamentos").upsert(row);
     if (error) throw error;
+    (lanc as any[] | null)?.push(row);
     await admin.from("banco_tx").insert({ user_id: cfg.user_id, id: t.id, raw: t, lanc_id: lid });
     res.outros_diretos++; res.outros.push(`${data} ${hora} ${tp} ${desc} ${valor}`);
   }
@@ -159,10 +184,9 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
   // saldo que o banco informa e quando o banco foi atualizado (só leitura, sem travar o sync)
   let saldo_banco: number | null = null, banco_em: string | null = null;
   try {
-    const ac = await pluggy("/accounts/" + cfg.account_id, key);
-    if (typeof ac.balance === "number") saldo_banco = ac.balance;
-    if (ac.itemId) { const it = await pluggy("/items/" + ac.itemId, key); banco_em = it.lastUpdatedAt || it.updatedAt || null; }
-  } catch (_) { /* segue sem o saldo */ }
+    if (ac && typeof ac.balance === "number") saldo_banco = ac.balance;
+    if (ac?.itemId) { const it = await pluggy("/items/" + ac.itemId, key); banco_em = it.lastUpdatedAt || it.updatedAt || null; }
+  } catch (_) { /* segue sem a hora */ }
   return { ...res, saldo_banco, banco_em, sem_correspondencia_no_banco: orfaos };
 }
 
