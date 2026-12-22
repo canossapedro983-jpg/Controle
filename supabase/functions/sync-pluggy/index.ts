@@ -16,6 +16,19 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const dayNum = (d: string) => Math.round(Date.parse(d + "T00:00:00Z") / 86400000);
 const minutos = (h: string) => (h && /^\d\d:\d\d/.test(h) ? +h.slice(0, 2) * 60 + +h.slice(3, 5) : null);
 
+// O PostgREST devolve no máximo 1000 linhas por consulta. Sem paginar, a lista de transações já
+// importadas ficava incompleta e a mesma compra podia ser lançada duas vezes.
+async function tudo(consulta: () => any): Promise<any[]> {
+  const rows: any[] = [];
+  for (let k = 0; ; k += 1000) {
+    const { data, error } = await consulta().range(k, k + 999);
+    if (error) throw new Error("Supabase: " + error.message);
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+}
+
 async function pluggy(path: string, key?: string, body?: unknown) {
   const r = await fetch("https://api.pluggy.ai" + path, {
     method: body ? "POST" : "GET",
@@ -49,18 +62,18 @@ async function sincroniza(cfg: any, dias: number, desdeFixo?: string) {
   const lista = txs.filter((x) => x.status === "POSTED" && fmtD.format(new Date(x.date)) >= desde);
 
   // 2) o que já foi processado
-  const { data: ja } = await admin.from("banco_tx").select("id").eq("user_id", cfg.user_id);
-  const vistos = new Set((ja || []).map((x: any) => x.id));
+  const ja = await tudo(() => admin.from("banco_tx").select("id").eq("user_id", cfg.user_id).order("id"));
+  const vistos = new Set(ja.map((x: any) => x.id));
   const novas = lista.filter((x) => !vistos.has(x.id)).sort((a, b) => a.date.localeCompare(b.date));
 
   // 3) lançamentos e pendências existentes (candidatos a casar)
-  const { data: lanc } = await admin.from("lancamentos").select("*").eq("user_id", cfg.user_id).gte("data", desde);
+  const lanc = await tudo(() => admin.from("lancamentos").select("*").eq("user_id", cfg.user_id).gte("data", desde).order("id"));
   const { data: pend } = await admin.from("docs").select("id,data").eq("user_id", cfg.user_id).like("id", "pend_%");
   const usados = new Set<string>();
-  (lanc || []).forEach((l: any) => { if (l.extra?.banco_id) usados.add("L" + l.id); });
+  lanc.forEach((l: any) => { if (l.extra?.banco_id) usados.add("L" + l.id); });
   const cat = new Map<string, string>(); // última categoria por estabelecimento
-  const { data: hist } = await admin.from("backup_reset_lancamentos").select("tipo,descricao,categoria,data").eq("user_id", cfg.user_id);
-  [...(hist || []), ...(lanc || [])].slice().sort((a: any, b: any) => a.data.localeCompare(b.data)).forEach((l: any) => {
+  const hist = await tudo(() => admin.from("backup_reset_lancamentos").select("tipo,descricao,categoria,data").eq("user_id", cfg.user_id).order("id"));
+  [...hist, ...lanc].slice().sort((a: any, b: any) => a.data.localeCompare(b.data)).forEach((l: any) => {
     if (l.tipo === "out" && l.categoria && l.categoria !== "Outros") cat.set(semAc(l.descricao), l.categoria);
   });
 
